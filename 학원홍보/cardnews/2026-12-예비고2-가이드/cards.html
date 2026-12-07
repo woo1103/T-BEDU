@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>T&BEDU 예비고2 카드뉴스</title>
+<style>
+  /* cards.html?card=1 ~ 6 으로 한 장씩 보입니다. 문구는 아래 각 <section> 안에서 고치면 됩니다. */
+  :root{--navy:#17306b;--navy-2:#2a4b93;--blue:#2f6bff;--sky:#59b8ff;--ice:#eaf4ff;--ink:#1b2a4e;--dim:#5a6b8f;--line:rgba(80,140,230,.3)}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:1080px;height:1350px;overflow:hidden;position:relative;color:var(--ink);
+    font-family:'Noto Sans KR','Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;
+    background:linear-gradient(180deg,#b9dcff 0%,#dcecff 35%,#f3f8ff 75%,#ffffff 100%)}
+  .glow{position:absolute;right:-60px;top:-60px;width:520px;height:520px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,255,255,0) 68%)}
+  .snow{position:absolute;inset:0;pointer-events:none}
+  .flake{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(120,170,235,.5)}
+  .hill{position:absolute;left:0;right:0;bottom:0;height:150px}
+
+  section{display:none;position:absolute;inset:0;padding:64px 72px 0;flex-direction:column}
+  section.on{display:flex}
+  .top{display:flex;align-items:center;gap:12px;font-weight:800;font-size:26px;color:var(--navy)}
+  .top img{width:46px;height:46px}
+  .top .tag{margin-left:8px;font-size:21px;font-weight:700;color:var(--navy-2);opacity:.85}
+  .top .pg{margin-left:auto;font-size:22px;font-weight:700;color:var(--navy-2);letter-spacing:2px}
+
+  .kicker{display:inline-block;align-self:flex-start;margin-top:64px;font-weight:800;font-size:28px;color:#fff;
+    padding:8px 24px;border-radius:999px;background:linear-gradient(90deg,var(--navy-2),var(--blue))}
+  h2{margin-top:22px;font-size:76px;font-weight:900;line-height:1.16;letter-spacing:-3px;color:var(--navy)}
+  h2 em{font-style:normal;color:var(--blue)}
+  .lead{margin-top:20px;font-size:31px;font-weight:500;line-height:1.5;color:var(--dim)}
+  .panel{margin-top:44px;background:rgba(255,255,255,.9);border:2px solid #fff;border-radius:28px;
+    box-shadow:0 14px 36px rgba(40,90,170,.15),inset 0 0 0 1px var(--line);padding:36px 40px}
+
+  /* 1. 표지 */
+  .cover h1{margin-top:150px;font-size:58px;font-weight:800;color:var(--navy-2);letter-spacing:-1.5px}
+  .cover .big{margin-top:6px;font-size:150px;font-weight:900;line-height:1.08;letter-spacing:-6px;color:var(--navy)}
+  .cover .big em{font-style:normal;background:linear-gradient(180deg,#3d7bff,#47a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .cover .sub{margin-top:34px;font-size:34px;font-weight:600;color:var(--dim);line-height:1.5}
+  .cover .chips{margin-top:44px;display:flex;gap:14px}
+  .cover .chips span{font-size:30px;font-weight:800;color:var(--navy-2);background:rgba(255,255,255,.85);padding:10px 26px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--line)}
+  .cover .crystal{position:absolute;right:-90px;bottom:120px;width:560px;height:560px;opacity:.75;filter:drop-shadow(0 0 18px rgba(110,160,230,.45))}
+  .cover .swipe{margin-top:auto;margin-bottom:200px;align-self:flex-start;font-size:26px;font-weight:700;color:var(--blue);
+    display:flex;align-items:center;gap:12px}
+  .cover .swipe i{width:18px;height:18px;border-top:4px solid var(--blue);border-right:4px solid var(--blue);transform:rotate(45deg)}
+
+  /* 2. 비교표 */
+  .cmp{display:grid;grid-template-columns:160px 1fr 1.1fr;row-gap:0}
+  .cmp > div{padding:38px 14px;border-top:1.5px solid var(--line);font-size:30px;line-height:1.4}
+  .cmp .h{border-top:none;padding-top:4px;padding-bottom:26px;font-weight:800;font-size:28px;color:var(--dim)}
+  .cmp .h.hi{color:var(--blue)}
+  .cmp .k{font-weight:800;color:var(--navy)}
+  .cmp .mid{color:var(--dim)}
+  .cmp .high{font-weight:700;color:var(--navy)}
+
+  /* 3. 5등급 막대 */
+  .bars{display:flex;flex-direction:column;gap:26px}
+  .bar{display:grid;grid-template-columns:120px 1fr 130px;align-items:center;gap:18px;font-size:31px;font-weight:700}
+  .bar .g{color:var(--navy)}
+  .bar .t{height:60px;border-radius:12px;background:var(--ice);overflow:hidden}
+  .bar .t b{display:block;height:100%;border-radius:12px;background:linear-gradient(90deg,#9cc4ff,#6aa0ff)}
+  .bar.one .t b{background:linear-gradient(90deg,#2f6bff,#47a8ff)}
+  .bar .p{text-align:right;color:var(--dim);font-size:25px}
+  .bar.one .g,.bar.one .p{color:var(--blue)}
+  .note{margin-top:28px;font-size:25px;color:var(--dim);line-height:1.5}
+  .point{margin-top:48px;font-size:40px;font-weight:800;line-height:1.45;color:var(--navy)}
+  .point em{font-style:normal;color:var(--blue)}
+
+  /* 4. 루틴 3단계 */
+  .steps{margin-top:44px;display:flex;flex-direction:column;gap:22px}
+  .step{display:grid;grid-template-columns:96px 1fr;gap:26px;align-items:center;background:rgba(255,255,255,.9);border:2px solid #fff;
+    border-radius:26px;padding:28px 34px;box-shadow:0 12px 30px rgba(40,90,170,.14),inset 0 0 0 1px var(--line)}
+  .step .ico{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#4f8dff,#2f6bff);
+    box-shadow:0 8px 18px rgba(47,107,255,.32)}
+  .step:nth-child(3) .ico{background:linear-gradient(145deg,#2a4b93,#17306b)}
+  .step .ico svg{width:50px;height:50px}
+  .step .n{font-size:20px;font-weight:800;letter-spacing:3px;color:var(--blue)}
+  .step b{display:block;font-size:40px;font-weight:900;letter-spacing:-1px;color:var(--navy);margin-top:2px}
+  .step small{display:block;margin-top:6px;font-size:25px;color:var(--dim);line-height:1.45}
+
+  /* 5. 체크리스트 */
+  .checks{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .checks li{display:grid;grid-template-columns:52px 1fr;gap:20px;align-items:start;padding:15px 0;border-top:1.5px solid var(--line)}
+  .checks li:first-child{border-top:none;padding-top:4px}
+  .checks .bx{width:46px;height:46px;border:3.5px solid var(--blue);border-radius:10px;position:relative;margin-top:2px}
+  .checks .bx::after{content:"";position:absolute;left:12px;top:3px;width:12px;height:22px;border:solid var(--blue);border-width:0 5px 5px 0;transform:rotate(45deg)}
+  .checks b{display:block;font-size:31px;font-weight:800;color:var(--navy);letter-spacing:-.8px}
+  .checks small{display:block;margin-top:4px;font-size:24px;color:var(--dim)}
+
+  /* 6. 안내 */
+  .cta h2{margin-top:30px}
+  .cta .foot{margin-top:28px;text-align:center;font-size:27px;font-weight:600;color:var(--dim)}
+  .cta .info{margin-top:54px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .cta .info div{background:rgba(255,255,255,.9);border-radius:24px;padding:38px 34px;border:2px solid #fff;
+    box-shadow:0 12px 30px rgba(40,90,170,.14),inset 0 0 0 1px var(--line)}
+  .cta .info span{display:block;font-size:23px;font-weight:700;color:var(--dim)}
+  .cta .info b{display:block;margin-top:10px;font-size:44px;font-weight:900;color:var(--navy);letter-spacing:-1px}
+  .cta .info b.blue{color:var(--blue)}
+  .cta .tel{margin-top:30px;border-radius:28px;padding:46px 44px;color:#fff;background:linear-gradient(90deg,var(--navy),#1f4fb8);
+    box-shadow:0 16px 36px rgba(23,48,107,.3)}
+  .cta .tel span{font-size:27px;font-weight:700;opacity:.9}
+  .cta .tel b{display:block;margin-top:8px;font-size:92px;font-weight:900;letter-spacing:1px}
+  /* 수학 범위 3과목 */
+  .subj{margin-top:48px;display:flex;flex-direction:column;gap:26px}
+  .subj div{display:grid;grid-template-columns:250px 1fr;align-items:center;gap:24px;background:rgba(255,255,255,.9);border:2px solid #fff;
+    border-radius:26px;padding:50px 38px;box-shadow:0 12px 30px rgba(40,90,170,.14),inset 0 0 0 1px var(--line)}
+  .subj b{font-size:46px;font-weight:900;color:var(--blue);letter-spacing:-1px}
+  .subj div:nth-child(3) b{color:var(--navy)}
+  .subj span{font-size:31px;font-weight:600;color:var(--navy);line-height:1.45}
+  .cta .info div.hot{background:linear-gradient(135deg,#eaf2ff,#ffffff);box-shadow:0 12px 30px rgba(47,107,255,.25),inset 0 0 0 2.5px var(--blue)}
+  .hard{margin-top:30px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .hard span{text-align:center;font-size:36px;font-weight:900;color:var(--blue);background:rgba(255,255,255,.9);padding:22px 0;border-radius:22px;
+    box-shadow:0 10px 26px rgba(40,90,170,.14),inset 0 0 0 2px rgba(47,107,255,.35)}
+  /* 문법 6칸 */
+  .gram{margin-top:52px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .subj div{grid-template-columns:290px 1fr}
+  .gram div{background:rgba(255,255,255,.9);border:2px solid #fff;border-radius:24px;padding:40px 36px 38px;
+    box-shadow:0 12px 30px rgba(40,90,170,.14),inset 0 0 0 1px var(--line)}
+  .gram b{display:block;font-size:40px;font-weight:900;color:var(--blue);letter-spacing:-1px}
+  .gram small{display:block;margin-top:12px;font-size:28px;font-weight:600;color:var(--navy-2);font-family:'Segoe UI','Noto Sans KR',sans-serif;font-style:italic;line-height:1.35}
+  .snote{margin-top:18px;font-size:23px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="snow" id="snow"></div>
+<svg class="hill" viewBox="0 0 1080 150" preserveAspectRatio="none"><path d="M0 70 C 250 20, 520 95, 760 55 S 1000 30, 1080 50 L1080 150 L0 150Z" fill="#e3efff"/><path d="M0 110 C 300 70, 640 130, 1080 95 L1080 150 L0 150Z" fill="#fff"/></svg>
+
+<section class="cover" data-n="1">
+  <div class="top"><img src="../../assets/logo/trimmed/tnb-logo-blue.png" alt="">T&amp;BEDU<span class="tag">예비고2 가이드</span><span class="pg"></span></div>
+  <h1>예비고2이라면</h1>
+  <div class="big">고1 겨울이<br><em>역전의 기회</em></div>
+  <p class="sub">고2 영어·수학, 무엇이 달라지고<br>이번 겨울에 무엇을 해야 할까요?</p>
+  <div class="chips"><span>영어</span><span>수학</span><span>수능 과목</span></div>
+  <svg class="crystal" viewBox="-50 -50 100 100"><g stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none"><g><line x1="0" y1="-46" x2="0" y2="46"/><path d="M-11 -32 L0 -22 L11 -32 M-11 32 L0 22 L11 32 M-7 -42 L0 -36 L7 -42 M-7 42 L0 36 L7 42"/></g><g transform="rotate(60)"><line x1="0" y1="-46" x2="0" y2="46"/><path d="M-11 -32 L0 -22 L11 -32 M-11 32 L0 22 L11 32 M-7 -42 L0 -36 L7 -42 M-7 42 L0 36 L7 42"/></g><g transform="rotate(120)"><line x1="0" y1="-46" x2="0" y2="46"/><path d="M-11 -32 L0 -22 L11 -32 M-11 32 L0 22 L11 32 M-7 -42 L0 -36 L7 -42 M-7 42 L0 36 L7 42"/></g></g></svg>
+  <div class="swipe">넘겨서 확인하기 <i></i></div>
+</section>
+
+<section data-n="2">
+  <div class="top"><img src="../../assets/logo/trimmed/tnb-logo-blue.png" alt="">T&amp;BEDU<span class="tag">예비고2 가이드</span><span class="pg"></span></div>
+  <span class="kicker">CHECK 1 · 고2</span>
+  <h2>고2는<br><em>수능 과목을 배우는 해</em></h2>
+  <div class="panel">
+    <div class="cmp">
+      <div class="h"></div><div class="h">고1</div><div class="h hi">고2</div>
+      <div class="k">영어</div><div class="mid">공통영어</div><div class="high">영어Ⅰ·영어Ⅱ 등, 수능 수준 지문</div>
+      <div class="k">수학</div><div class="mid">공통수학1·2</div><div class="high">대수 · 미적분Ⅰ, 수능 범위 시작</div>
+      <div class="k">모의고사</div><div class="mid">고1 범위 중심</div><div class="high">수능형 고난도 문항 증가</div>
+      <div class="k">내신</div><div class="mid">5등급 상대평가</div><div class="high">5등급 상대평가 계속</div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:22px">※ 과목 편성과 이수 시기는 학교마다 다릅니다</p>
+</section>
+
+<section data-n="3">
+  <div class="top"><img src="../../assets/logo/trimmed/tnb-logo-blue.png" alt="">T&amp;BEDU<span class="tag">예비고2 가이드</span><span class="pg"></span></div>
+  <span class="kicker">CHECK 2 · 영어</span>
+  <h2>고2 영어는<br><em>곧 수능 영어</em>입니다</h2>
+  <div class="subj">
+    <div><b>지문</b><span>추상적·논리적인 글, 수능과 같은 수준</span></div>
+    <div><b>유형</b><span>함축 · 빈칸 · 순서 · 삽입 고난도가 본격적으로</span></div>
+    <div><b>어휘</b><span>수능 필수 어휘와 다의어까지 확장</span></div>
+  </div>
+  <p class="point">고2 모의고사 등급이<br><em>수능 등급의 출발점</em>이 됩니다.</p>
+</section>
+
+<section data-n="4">
+  <div class="top"><img src="../../assets/logo/trimmed/tnb-logo-blue.png" alt="">T&amp;BEDU<span class="tag">예비고2 가이드</span><span class="pg"></span></div>
+  <span class="kicker">CHECK 3 · 수학</span>
+  <h2>고2 수학이<br><em>곧 수능 수학</em></h2>
+  <div class="subj">
+    <div><b>대수</b><span>지수함수와 로그함수 · 삼각함수 · 수열</span></div>
+    <div><b>미적분Ⅰ</b><span>함수의 극한과 연속 · 미분 · 적분</span></div>
+    <div><b>확률과 통계</b><span>경우의 수 · 확률 · 통계</span></div>
+  </div>
+  <p class="point">세 과목 모두 <em>수능 범위</em>입니다.<br>고2에서 개념을 완성해야 고3이 편합니다.</p>
+  <p class="snote">※ 각 과목을 배우는 학기는 학교마다 다릅니다</p>
+</section>
+
+<section data-n="5">
+  <div class="top"><img src="../../assets/logo/trimmed/tnb-logo-blue.png" alt="">T&amp;BEDU<span class="tag">예비고2 가이드</span><span class="pg"></span></div>
+  <span class="kicker">WINTER ROUTINE · 영어</span>
+  <h2>영어는 겨울 동안<br><em>이 세 가지</em>를 매일</h2>
+  <div class="steps">
+    <div class="step"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h13"/><path d="M17 10l3 2-3 2"/></svg></span>
+      <div><span class="n">STEP 01</span><b>구문 완성</b><small>긴 문장의 구조를<br>스스로 분석하는 연습</small></div></div>
+    <div class="step"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg></span>
+      <div><span class="n">STEP 02</span><b>유형별 기출</b><small>교육청·평가원 기출을<br>유형별로 묶어 풀기</small></div></div>
+    <div class="step"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>
+      <div><span class="n">STEP 03</span><b>고난도·어휘</b><small>빈칸·순서·삽입 맛보기와<br>기출 어휘 정리</small></div></div>
+  </div>
+</section>
+
+<section data-n="6">
+  <div class="top"><img src="../../assets/logo/trimmed/tnb-logo-blue.png" alt="">T&amp;BEDU<span class="tag">예비고2 가이드</span><span class="pg"></span></div>
+  <span class="kicker">WINTER ROUTINE · 수학</span>
+  <h2>수학은 겨울 동안<br><em>이 순서</em>로</h2>
+  <div class="steps">
+    <div class="step"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+      <div><span class="n">STEP 01</span><b>공통수학 복습</b><small>다항식 · 방정식과 부등식 ·<br>함수 빈틈 메우기</small></div></div>
+    <div class="step"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg></span>
+      <div><span class="n">STEP 02</span><b>대수 개념 예습</b><small>지수·로그 · 삼각함수<br>개념부터 차근차근</small></div></div>
+    <div class="step"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg></span>
+      <div><span class="n">STEP 03</span><b>오답 정리</b><small>풀이 과정을 다시 쓰고<br>막힌 지점을 기록하기</small></div></div>
+  </div>
+</section>
+
+<section data-n="7">
+  <div class="top"><img src="../../assets/logo/trimmed/tnb-logo-blue.png" alt="">T&amp;BEDU<span class="tag">예비고2 가이드</span><span class="pg"></span></div>
+  <span class="kicker">CHECK LIST</span>
+  <h2>3월 학평 전까지<br><em>이것만은 꼭!</em></h2>
+  <div class="panel">
+    <ul class="checks">
+      <li><i class="bx"></i><div><b>영어 · 구문 독해 완성</b><small>긴 문장을 끊어 읽고 구조 파악</small></div></li>
+      <li><i class="bx"></i><div><b>영어 · 유형별 기출 풀기</b><small>고1·고2 모의고사 기출 활용</small></div></li>
+      <li><i class="bx"></i><div><b>수학 · 공통수학1·2 빈틈 점검</b><small>고2 수학의 바탕</small></div></li>
+      <li><i class="bx"></i><div><b>수학 · 대수 개념 미리 보기</b><small>지수·로그 · 삼각함수</small></div></li>
+      <li><i class="bx"></i><div><b>실전 모의고사 시간 재고 풀기</b><small>3월 학평을 실전처럼 대비</small></div></li>
+      <li><i class="bx"></i><div><b>과목별 오답 노트</b><small>답보다 '왜 틀렸는지'를 적기</small></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="cta" data-n="8">
+  <div class="top"><img src="../../assets/logo/trimmed/tnb-logo-blue.png" alt="">T&amp;BEDU<span class="tag">예비고2 가이드</span><span class="pg"></span></div>
+  <span class="kicker">T&amp;BEDU 예비고2 겨울방학 수업</span>
+  <h2>역전의 겨울,<br><em>T&amp;BEDU</em>와 함께</h2>
+  <p class="lead">영어는 기출로 유형을, 수학은 개념부터 실전까지.<br>수능 과목의 첫 단추를 겨울방학에 끼워 드립니다.</p>
+  <div class="info">
+    <div class="hot"><span>2차 개강 · 예비고3·고2·중2·중3</span><b class="blue">12월 21일 (월)</b></div>
+    <div><span>1차 · 초등부·예비중1·예비고1</span><b>수업 진행 중</b></div>
+  </div>
+  <div class="tel"><span>전화 / 방문 상담 가능</span><b>0507-1338-0838</b></div>
+  <p class="foot">상담 후 학생 수준에 맞는 반으로 안내해 드립니다.</p>
+</section>
+
+<script>
+  const n = +(new URLSearchParams(location.search).get('card') || 1);
+  const total = document.querySelectorAll('section').length;
+  document.querySelectorAll('section').forEach(s => {
+    if (+s.dataset.n === n) s.classList.add('on');
+    s.querySelector('.pg').textContent = `${s.dataset.n} / ${total}`;
+  });
+  // 장마다 눈 위치가 조금씩 다르게, 그래도 다시 뽑으면 같은 결과
+  let seed = 1000 + n * 97;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  let h = '';
+  for (let i = 0; i < 70; i++) {
+    const r = rnd(), s = r < .75 ? 3 + rnd() * 5 : 9 + rnd() * 10;
+    h += `<i class="flake" style="left:${(rnd()*1080)|0}px;top:${(rnd()*1250)|0}px;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;opacity:${(.5+rnd()*.5).toFixed(2)};${s>10?'filter:blur(2px);':''}"></i>`;
+  }
+  document.getElementById('snow').innerHTML = h;
+</script>
+</body>
+</html>
