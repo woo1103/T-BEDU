@@ -21,6 +21,7 @@ import {
 import { BLANK_TOKEN, SERIF_METRICS, countLines, packColumns, textWidth } from "@/lib/pdf-layout";
 import { groupSetRuns, SET_HEAD, splitSetPassage } from "@/lib/question-sets";
 import ChartPDF, { chartPdfHeight } from "@/components/pdf/ChartPDF";
+import { examOfSource } from "@/lib/question-source";
 
 // 브라우저에선 /fonts URL, 테스트(Node)에선 디스크 경로
 const FONT_BASE = typeof window === "undefined" ? `${process.cwd()}/public/fonts` : "/fonts";
@@ -55,6 +56,8 @@ export interface MockExamItem {
     questionType: string;
     explanation?: string | null;
     setId?: string | null;
+    source?: string | null;
+    sourceTag?: string; // 교재 양식: 발문 끝에 붙일 출처(buildBlocks가 채움)
   };
 }
 
@@ -64,6 +67,8 @@ export interface MockExamOptions {
   subject: string; // 예: "영어 영역"
   grade: string; // 예: "고1"
   includeListening: boolean; // 듣기 안내 박스 + 독해 18번부터
+  showSource?: boolean; // 문항마다 출처 표기(교재 양식)
+  hideCheckNotice?: boolean; // 끝의 "확인 사항" 상자 빼기(교재 양식)
 }
 
 export interface MockExamPDFProps {
@@ -392,7 +397,8 @@ function questionBlock(
   const { body, notes } = splitFootnotes(q.passage);
   const parsed = parsePassage(body, q.questionType);
   // 묶음 문항은 발문을 묶음 머리에 한 번만 쓰고, 번호 옆엔 배점만
-  const stem = opts.numberOnly ? (pts >= 3 ? "[3점]" : "") : q.question + (pts >= 3 ? " [3점]" : "");
+  const tag = q.sourceTag ? ` 〔${q.sourceTag}〕` : "";
+  const stem = (opts.numberOnly ? (pts >= 3 ? "[3점]" : "") : q.question + (pts >= 3 ? " [3점]" : "")) + tag;
 
   let h = 0;
   if (opts.groupHead) h += serifLines(opts.groupHead, 10.5, COL_W, { bold: true }) * 10.5 * 1.45 + 6;
@@ -514,11 +520,11 @@ function questionBlock(
     height: opts.part === "head" ? headH : opts.part === "tail" ? h - headH : h,
     render: (highlight, mode) => (
       <View>
-        {showHead && opts.groupHead && <T style={s.groupHead}>{opts.groupHead}</T>}
+        {showHead && opts.groupHead && <Inline text={opts.groupHead} style={s.groupHead} />}
         {showHead && (
           <View style={s.qRow}>
             <T style={s.qNum}>{displayNo}.</T>
-            {stem ? <T style={s.qText}>{stem}</T> : null}
+            {stem ? <Inline text={stem} style={s.qText} /> : null}
           </View>
         )}
         {showHead && content}
@@ -619,7 +625,7 @@ function setPassageBlock(key: string, head: string | null, passage: string): Blo
     height: h,
     render: () => (
       <View>
-        {head && <T style={s.groupHead}>{head}</T>}
+        {head && <Inline text={head} style={s.groupHead} />}
         <Inline text={body} style={s.passage} />
         {notes.map((n, i) => (
           <T key={i} style={s.footnote}>
@@ -632,7 +638,12 @@ function setPassageBlock(key: string, head: string | null, passage: string): Blo
 }
 
 // 장문 세트는 지문 머리 + 문항들, 나머지는 연속 문항의 발문이 같으면 [n~m] 묶음 머리로 한 번만 쓴다
-function buildBlocks(items: MockExamItem[], offset: number, includeListening: boolean): Block[] {
+function buildBlocks(rawItems: MockExamItem[], offset: number, options: MockExamOptions): Block[] {
+  const { includeListening } = options;
+  // 교재 양식: 문항마다 출처를 발문 끝에(같은 발문 묶음은 그대로 유지)
+  const items = options.showSource
+    ? rawItems.map((it) => ({ ...it, question: { ...it.question, sourceTag: examOfSource(it.question.source) ? (it.question.source ?? "").trim() : undefined } }))
+    : rawItems;
   const blocks: Block[] = [];
   if (includeListening) {
     blocks.push(noticeBlock("ls", LISTENING_START));
@@ -660,7 +671,7 @@ function buildBlocks(items: MockExamItem[], offset: number, includeListening: bo
     }
   }
   flush();
-  blocks.push(noticeBlock("check", CHECK_NOTICE));
+  if (!options.hideCheckNotice) blocks.push(noticeBlock("check", CHECK_NOTICE));
   return blocks;
 }
 
@@ -693,7 +704,7 @@ function stemGroupBlocks(items: MockExamItem[], offset: number, blocks: Block[])
 // 쪽 배치 계획(렌더링과 테스트가 같은 계산을 쓴다)
 export function planMockPages(items: MockExamItem[], options: MockExamOptions) {
   const offset = options.includeListening ? 17 : 0;
-  return packColumns(buildBlocks(items, offset, options.includeListening), (b) => b.height * HEIGHT_PAD, {
+  return packColumns(buildBlocks(items, offset, options), (b) => b.height * HEIGHT_PAD, {
     columnsPerPage: 2,
     columnHeight: colHeightFor,
     gap: ITEM_GAP,
@@ -762,14 +773,14 @@ function correctLabel(json: string): string {
   return idx >= 0 ? CIRCLE[idx] ?? String(idx + 1) : "?";
 }
 
-export default function MockExamPDF({
+// 문제 쪽들(교재 양식도 같은 쪽을 쓴다)
+export function mockExamPages({
   items,
   options,
   mode = "student",
   showAnswers = false,
   revealOverflow = false,
-}: MockExamPDFProps) {
-  const offset = options.includeListening ? 17 : 0;
+}: MockExamPDFProps): ReactNode[] {
   const highlight = mode === "teacher" || showAnswers;
   const pages = planMockPages(items, options);
   const total = pages.length;
@@ -784,66 +795,90 @@ export default function MockExamPDF({
     </View>
   );
 
+  return pages.map((pg, i) => {
+    const pageNo = i + 1;
+    return (
+      // Page에 wrap={false}를 주면 쪽 높이가 내용만큼 줄어든다(짧은 쪽은 가로로 뒤집힘) — 쪽은 항상 A4.
+      // 대신 단 영역을 고정 높이 + wrap 끔으로 두어, 추정 오차가 있어도 다음 쪽으로 넘어가지 않는다(빈 쪽 방지)
+      <Page key={`q${i}`} size="A4" style={s.page}>
+        {i === 0 ? <FirstHeader o={options} /> : <PageHeader o={options} pageNo={pageNo} />}
+        {pg.kind === "columns" ? (
+          <View
+            style={revealOverflow ? s.columns : [s.columnsFixed, { height: columnsAreaHeight(i) }]}
+            wrap={revealOverflow}
+          >
+            {column(pg.columns[0] ?? [])}
+            <View style={s.divider}>
+              <View style={s.dividerLine} />
+            </View>
+            {column(pg.columns[1] ?? [])}
+          </View>
+        ) : (
+          // 한 단을 넘는 블록: 페이지 전체 폭
+          <View style={{ paddingTop: 10 }}>{pg.item.render(highlight, mode)}</View>
+        )}
+        <Footer pageNo={pageNo} total={total} />
+      </Page>
+    );
+  });
+}
+
+// 정답(+해설) 쪽. withExplanations=false면 빠른 정답표만
+export function mockAnswerPage({
+  items,
+  offset,
+  withExplanations,
+  title = "정답",
+}: {
+  items: MockExamItem[];
+  offset: number;
+  withExplanations: boolean;
+  title?: string;
+}): ReactNode {
+  const explained = withExplanations ? items.filter((it) => (it.question.explanation ?? "").trim()) : [];
+  return (
+    <Page key="answers" size="A4" style={s.page}>
+      <T style={s.answerTitle}>{title}</T>
+      <View style={s.answerGrid}>
+        {items
+          .filter((it) => !isWritingType(it.question.questionType))
+          .map((it) => (
+            <View key={it.orderNum} style={s.answerCell}>
+              <T style={s.answerNum}>{it.orderNum + offset}</T>
+              <T style={s.answerVal}>{correctLabel(it.question.choices)}</T>
+            </View>
+          ))}
+      </View>
+      {/* 문제를 만들 때 함께 만든 해설(번호순) */}
+      {explained.length > 0 && (
+        <>
+          <T style={s.explainTitle}>해설</T>
+          {explained.map((it) => {
+            const text = (it.question.explanation ?? "").trim();
+            return (
+              // 긴 해설(지문 해석 포함)은 쪽을 넘어가도 되게
+              <View key={it.orderNum} style={s.explainItem} wrap={text.length > 1200}>
+                <T style={s.explainHead}>
+                  {it.orderNum + offset}번
+                  {isWritingType(it.question.questionType) ? "" : `  정답 ${correctLabel(it.question.choices)}`}
+                  {examOfSource(it.question.source) ? `  〔${it.question.source}〕` : ""}
+                </T>
+                <T style={s.explainText}>{text}</T>
+              </View>
+            );
+          })}
+        </>
+      )}
+    </Page>
+  );
+}
+
+export default function MockExamPDF(props: MockExamPDFProps) {
+  const offset = props.options.includeListening ? 17 : 0;
   return (
     <Document>
-      {pages.map((pg, i) => {
-        const pageNo = i + 1;
-        return (
-          // Page에 wrap={false}를 주면 쪽 높이가 내용만큼 줄어든다(짧은 쪽은 가로로 뒤집힘) — 쪽은 항상 A4.
-          // 대신 단 영역을 고정 높이 + wrap 끔으로 두어, 추정 오차가 있어도 다음 쪽으로 넘어가지 않는다(빈 쪽 방지)
-          <Page key={i} size="A4" style={s.page}>
-            {i === 0 ? <FirstHeader o={options} /> : <PageHeader o={options} pageNo={pageNo} />}
-            {pg.kind === "columns" ? (
-              <View
-                style={revealOverflow ? s.columns : [s.columnsFixed, { height: columnsAreaHeight(i) }]}
-                wrap={revealOverflow}
-              >
-                {column(pg.columns[0] ?? [])}
-                <View style={s.divider}>
-                  <View style={s.dividerLine} />
-                </View>
-                {column(pg.columns[1] ?? [])}
-              </View>
-            ) : (
-              // 한 단을 넘는 블록: 페이지 전체 폭
-              <View style={{ paddingTop: 10 }}>{pg.item.render(highlight, mode)}</View>
-            )}
-            <Footer pageNo={pageNo} total={total} />
-          </Page>
-        );
-      })}
-      {mode === "teacher" && (
-        <Page size="A4" style={s.page}>
-          <T style={s.answerTitle}>정답</T>
-          <View style={s.answerGrid}>
-            {items
-              .filter((it) => !isWritingType(it.question.questionType))
-              .map((it) => (
-                <View key={it.orderNum} style={s.answerCell}>
-                  <T style={s.answerNum}>{it.orderNum + offset}</T>
-                  <T style={s.answerVal}>{correctLabel(it.question.choices)}</T>
-                </View>
-              ))}
-          </View>
-          {/* 문제를 만들 때 함께 만든 해설(번호순) */}
-          {items.some((it) => (it.question.explanation ?? "").trim()) && (
-            <>
-              <T style={s.explainTitle}>해설</T>
-              {items
-                .filter((it) => (it.question.explanation ?? "").trim())
-                .map((it) => (
-                  <View key={it.orderNum} style={s.explainItem} wrap={false}>
-                    <T style={s.explainHead}>
-                      {it.orderNum + offset}번
-                      {isWritingType(it.question.questionType) ? "" : `  정답 ${correctLabel(it.question.choices)}`}
-                    </T>
-                    <T style={s.explainText}>{(it.question.explanation ?? "").trim()}</T>
-                  </View>
-                ))}
-            </>
-          )}
-        </Page>
-      )}
+      {mockExamPages(props)}
+      {props.mode === "teacher" && mockAnswerPage({ items: props.items, offset, withExplanations: true })}
     </Document>
   );
 }

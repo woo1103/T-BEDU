@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { pdf } from "@react-pdf/renderer";
 import ExamPDF from "./ExamPDF";
 import MockExamPDF, { type MockExamOptions } from "./MockExamPDF";
+import TextbookPDF from "./TextbookPDF";
 
 interface ExamQuestion {
   id: string;
@@ -13,6 +14,9 @@ interface ExamQuestion {
   answer: string;
   points: number;
   questionType: string;
+  explanation?: string | null;
+  setId?: string | null;
+  source?: string | null;
 }
 
 interface ExamItemWithQuestion {
@@ -30,6 +34,7 @@ interface ExamDetail {
   timeLimit: number | null;
   headerInfo: string | null;
   instructions: string | null;
+  description?: string | null;
   items: ExamItemWithQuestion[];
 }
 
@@ -38,7 +43,7 @@ interface Props {
   showAnswers: boolean;
 }
 
-type Template = "daily" | "mock";
+type Template = "daily" | "mock" | "textbook";
 
 // 선생님 브라우저에 기억하는 출력 설정(시험마다 다른 시험명·학년은 기억하지 않음)
 const PREFS_KEY = "pdf-print-prefs";
@@ -68,7 +73,7 @@ export default function PDFDownloadButton({ exam, showAnswers }: Props) {
   const [generating, setGenerating] = useState<string | null>(null);
   // 이 컴포넌트는 브라우저에서만 불러오므로(ssr: false) 처음부터 저장된 설정을 읽어도 된다
   const [prefs] = useState(loadPrefs);
-  const [template, setTemplate] = useState<Template>(prefs.template === "mock" ? "mock" : "daily");
+  const [template, setTemplate] = useState<Template>(prefs.template === "mock" || prefs.template === "textbook" ? prefs.template : "daily");
   const [mock, setMock] = useState<MockExamOptions>(() => ({
     examName: `${exam.title} 문제지`,
     period: prefs.period || "제 3 교시",
@@ -98,7 +103,16 @@ export default function PDFDownloadButton({ exam, showAnswers }: Props) {
     setGenerating(mode);
     try {
       const doc =
-        template === "mock" ? (
+        template === "textbook" ? (
+          <TextbookPDF
+            title={exam.title}
+            subtitle={exam.description}
+            concept={exam.instructions}
+            items={exam.items}
+            options={{ ...mock, examName: exam.title, includeListening: false, showSource: true, hideCheckNotice: true }}
+            mode={mode}
+          />
+        ) : template === "mock" ? (
           <MockExamPDF items={exam.items} options={mock} mode={mode} showAnswers={showAnswers} />
         ) : (
           <ExamPDF
@@ -110,8 +124,8 @@ export default function PDFDownloadButton({ exam, showAnswers }: Props) {
         );
       const blob = await pdf(doc).toBlob();
 
-      const suffix = mode === "teacher" ? "_해설지" : "";
-      const tag = template === "mock" ? "모의고사" : "Daily_Gift";
+      const suffix = mode === "teacher" ? (template === "textbook" ? "_선생님용" : "_해설지") : "";
+      const tag = template === "textbook" ? "교재" : template === "mock" ? "모의고사" : "Daily_Gift";
       setPreview({ url: URL.createObjectURL(blob), name: `${exam.title}_${tag}${suffix}.pdf` });
     } catch (err) {
       console.error("PDF 생성 오류:", err);
@@ -144,23 +158,30 @@ export default function PDFDownloadButton({ exam, showAnswers }: Props) {
         >
           <option value="daily">Daily Gift 양식</option>
           <option value="mock">모의고사 양식</option>
+          <option value="textbook">교재 양식</option>
         </select>
         <button
           onClick={() => handlePreview("student")}
           disabled={generating !== null}
           className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
         >
-          {generating === "student" ? "만드는 중..." : "학생용 PDF"}
+          {generating === "student" ? "만드는 중..." : template === "textbook" ? "학생용 교재" : "학생용 PDF"}
         </button>
         <button
           onClick={() => handlePreview("teacher")}
           disabled={generating !== null}
           className="px-4 py-2 bg-orange-600 text-white rounded-lg text-sm font-medium hover:bg-orange-700 disabled:opacity-50 transition-colors"
         >
-          {generating === "teacher" ? "만드는 중..." : "해설지 PDF"}
+          {generating === "teacher" ? "만드는 중..." : template === "textbook" ? "선생님용 교재" : "해설지 PDF"}
         </button>
       </div>
 
+      {template === "textbook" && (
+        <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-2 max-w-md text-right">
+          표지 → 개념 설명(편집 화면의 &quot;안내사항&quot; 글) → 문제(2단, 문항마다 출처) → 학생용은 빠른 정답, 선생님용은 정답·해설.
+          표지 아래 한 줄은 시험지 설명이 들어갑니다.
+        </p>
+      )}
       {template === "mock" && (
         <div className="flex flex-wrap gap-2 items-center justify-end text-sm bg-gray-50 border border-gray-200 rounded-lg p-2">
           <input
