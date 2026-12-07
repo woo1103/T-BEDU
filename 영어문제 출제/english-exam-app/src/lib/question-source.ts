@@ -33,3 +33,18 @@ export function composeSource(p: SourceParts): string {
   if (p.number?.trim()) bits.push(`${p.number.trim().replace(/번$/, "")}번`);
   return bits.join(" ");
 }
+
+// 출처 "2025학년도 수능 31번" → 시험 이름 "2025학년도 수능" (시험지 만들기의 출처 필터용).
+// 직접 작성·AI 생성처럼 시험이 아닌 출처는 빈 문자열
+const NON_EXAM_SOURCES = new Set(["직접 작성", "AI 생성 (Claude)"]);
+export function examOfSource(source: string | null | undefined): string {
+  const s = (source ?? "").trim();
+  if (!s || NON_EXAM_SOURCES.has(s) || s.startsWith("AI 생성")) return "";
+  return s.replace(/\s*\d+\s*번$/, "");
+}
+
+// 수능·평가원·교육청 학력평가 기출인지 (연도 + 시험 종류가 함께 있을 때)
+export function isGichulSource(source: string | null | undefined): boolean {
+  const s = source ?? "";
+  return /\d{4}/.test(s) && /(평가원|수능|학력평가|학평)/.test(s);
+}

@@ -6,8 +6,11 @@
 import { useMemo, useState } from "react";
 import { getQuestionTypeInfo } from "@/lib/question-types";
 import { groupSetRuns, withSetMembers } from "@/lib/question-sets";
+import { examOfSource, isGichulSource } from "@/lib/question-source";
 import { PassageText } from "@/components/PassageText";
 import QuestionQuickEdit from "@/components/questions/QuestionQuickEdit";
+
+const GICHUL = "__gichul"; // 출처 필터의 "기출 전체" 값
 
 export interface ComposerQuestion {
   id: string;
@@ -79,6 +82,7 @@ export default function ExamComposer<Q extends ComposerQuestion>({
   const [fLesson, setFLesson] = useState("");
   const [fType, setFType] = useState("");
   const [fDiff, setFDiff] = useState("");
+  const [fSrc, setFSrc] = useState(""); // "" 전체 | GICHUL 기출 전체 | 시험 이름(출처에서 "N번"을 뺀 것)
   const [q, setQ] = useState("");
   const [hidePicked, setHidePicked] = useState(false);
   const [limit, setLimit] = useState(PAGE);
@@ -94,7 +98,10 @@ export default function ExamComposer<Q extends ComposerQuestion>({
     const textbooks = new Set<string>();
     const lessons = new Set<string>();
     const types = new Map<string, string>();
+    const sources = new Set<string>();
     for (const x of questions) {
+      const s = examOfSource(x.source);
+      if (s) sources.add(s);
       if (x.passageRef) {
         grades.add(x.passageRef.grade);
         if (!fGrade || x.passageRef.grade === fGrade) textbooks.add(x.passageRef.textbook);
@@ -109,6 +116,7 @@ export default function ExamComposer<Q extends ComposerQuestion>({
       textbooks: sort(textbooks),
       lessons: sort(lessons),
       types: [...types].sort((a, b) => a[1].localeCompare(b[1], "ko", { numeric: true })),
+      sources: [...sources].sort((a, b) => b.localeCompare(a, "ko", { numeric: true })), // 최신 학년도 먼저
     };
   }, [questions, fGrade, fTextbook]);
 
@@ -122,8 +130,10 @@ export default function ExamComposer<Q extends ComposerQuestion>({
       if (fLesson && p?.lesson !== fLesson) return false;
       if (fType && x.questionType !== fType) return false;
       if (fDiff && x.difficulty !== fDiff) return false;
+      if (fSrc === GICHUL && !isGichulSource(x.source)) return false;
+      if (fSrc && fSrc !== GICHUL && examOfSource(x.source) !== fSrc) return false;
       if (hidePicked && pickedIds.has(x.id)) return false;
-      if (term && !x.question.toLowerCase().includes(term) && !x.passage.toLowerCase().includes(term)) return false;
+      if (term && !x.question.toLowerCase().includes(term) && !x.passage.toLowerCase().includes(term) && !(x.source ?? "").toLowerCase().includes(term)) return false;
       return true;
     });
     const map = new Map<string, { key: string; label: string; qs: Q[] }>();
@@ -137,7 +147,7 @@ export default function ExamComposer<Q extends ComposerQuestion>({
       map.get(key)!.qs.push(x);
     }
     return { list: [...map.values()], count: filtered.length };
-  }, [questions, fGrade, fTextbook, fLesson, fType, fDiff, q, hidePicked, pickedIds]);
+  }, [questions, fGrade, fTextbook, fLesson, fType, fDiff, fSrc, q, hidePicked, pickedIds]);
 
   // ── 담기·빼기 ──
   function add(qs: Q[]) {
@@ -219,12 +229,17 @@ export default function ExamComposer<Q extends ComposerQuestion>({
               <option value="medium">중</option>
               <option value="hard">상</option>
             </select>
+            <select value={fSrc} onChange={(e) => { setFSrc(e.target.value); setLimit(PAGE); }} className="border border-gray-300 rounded-lg px-2 py-1.5 text-xs max-w-[14rem]" aria-label="출처">
+              <option value="">출처 전체</option>
+              <option value={GICHUL}>기출 전체 (평가원·학평)</option>
+              {facets.sources.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
           </div>
           <div className="flex items-center gap-3">
             <input
               value={q}
               onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }}
-              placeholder="발문·지문 검색"
+              placeholder="발문·지문·출처 검색"
               className="flex-1 border border-gray-300 rounded-lg px-3 py-1.5 text-xs"
             />
             <label className="flex items-center gap-1 text-xs text-gray-600 whitespace-nowrap">
