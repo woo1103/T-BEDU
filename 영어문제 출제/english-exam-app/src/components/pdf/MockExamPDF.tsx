@@ -69,7 +69,20 @@ export interface MockExamOptions {
   includeListening: boolean; // 듣기 안내 박스 + 독해 18번부터
   showSource?: boolean; // 문항마다 출처 표기(교재 양식)
   hideCheckNotice?: boolean; // 끝의 "확인 사항" 상자 빼기(교재 양식)
+  theme?: BookTheme; // 교재(매거진형) 머리·번호 색. 없으면 모의고사 양식 그대로
 }
+
+export interface BookTheme {
+  color: string; // 포인트 색
+  series: string; // 교재 이름 (예: Arcane)
+  season: string; // 예: SEASON 1
+  unitNo: string; // 예: 03
+  unitTitle: string; // 예: 대의파악
+  brand: string; // 예: T&BEDU
+}
+
+// 렌더 중인 교재 테마(문항 블록 render가 읽는다 — mockExamPages 안에서만 설정)
+let RENDER_THEME: BookTheme | null = null;
 
 export interface MockExamPDFProps {
   items: MockExamItem[];
@@ -92,11 +105,12 @@ const GUTTER = 22; // 단 사이(가운데 세로선 포함)
 const COL_W = (PAGE_W - PAD_X * 2 - GUTTER) / 2;
 const COLUMNS_PAD_TOP = 10;
 const SAFETY = 14; // 추정 오차 여유
-const colHeightFor = (pageIndex: number) =>
-  PAGE_H - PAD_TOP - PAD_BOTTOM - (pageIndex === 0 ? FIRST_HEADER_H : HEADER_H) - COLUMNS_PAD_TOP - SAFETY;
+const headerHeight = (pageIndex: number, themed = false) => (pageIndex === 0 && !themed ? FIRST_HEADER_H : HEADER_H);
+const colHeightFor = (pageIndex: number, themed = false) =>
+  PAGE_H - PAD_TOP - PAD_BOTTOM - headerHeight(pageIndex, themed) - COLUMNS_PAD_TOP - SAFETY;
 // 쪽 머리 아래 단 영역 전체 높이(쪽 경계 판정에 걸리지 않게 1pt 덜)
-const columnsAreaHeight = (pageIndex: number) =>
-  PAGE_H - PAD_TOP - PAD_BOTTOM - (pageIndex === 0 ? FIRST_HEADER_H : HEADER_H) - 1;
+const columnsAreaHeight = (pageIndex: number, themed = false) =>
+  PAGE_H - PAD_TOP - PAD_BOTTOM - headerHeight(pageIndex, themed) - 1;
 const ITEM_GAP = 16;
 // 긴 지문일수록 추정 오차(양쪽 정렬·굵은 정답 표시 등)가 커서 고정 여유만으론 부족 → 비례 여유 3%
 const HEIGHT_PAD = 1.03;
@@ -165,6 +179,7 @@ const s = StyleSheet.create({
   qRow: { flexDirection: "row", marginBottom: 6 },
   qNum: { width: NUM_W, fontSize: 11, fontWeight: 700 },
   qText: { flex: 1, fontSize: Q_FS, lineHeight: 1.45 },
+  sourceTag: { fontSize: Q_FS - 1.5, color: "#8A8A8A" },
   groupHead: { fontSize: 10.5, fontWeight: 700, lineHeight: 1.45, marginBottom: 6 },
   passage: {
     fontSize: P_FS,
@@ -275,20 +290,20 @@ function inlineRuns(text: string): { text: string; underline: boolean }[] {
   return runs;
 }
 
-function Inline({ text, style }: { text: string; style: ComponentProps<typeof View>["style"] }) {
-  return (
-    <T style={style}>
-      {inlineRuns(text).map((r, i) =>
-        r.underline ? (
-          <T key={i} style={{ textDecoration: "underline" }}>
-            {r.text}
-          </T>
-        ) : (
-          r.text
-        )
-      )}
-    </T>
+function inlineNodes(text: string): ReactNode[] {
+  return inlineRuns(text).map((r, i) =>
+    r.underline ? (
+      <T key={i} style={{ textDecoration: "underline" }}>
+        {r.text}
+      </T>
+    ) : (
+      r.text
+    )
   );
+}
+
+function Inline({ text, style }: { text: string; style: ComponentProps<typeof View>["style"] }) {
+  return <T style={style}>{inlineNodes(text)}</T>;
 }
 
 function measureText(text: string): string {
@@ -398,7 +413,8 @@ function questionBlock(
   const parsed = parsePassage(body, q.questionType);
   // 묶음 문항은 발문을 묶음 머리에 한 번만 쓰고, 번호 옆엔 배점만
   const tag = q.sourceTag ? ` 〔${q.sourceTag}〕` : "";
-  const stem = (opts.numberOnly ? (pts >= 3 ? "[3점]" : "") : q.question + (pts >= 3 ? " [3점]" : "")) + tag;
+  const stemMain = opts.numberOnly ? (pts >= 3 ? "[3점]" : "") : q.question + (pts >= 3 ? " [3점]" : "");
+  const stem = stemMain + tag; // 높이 계산용(출처 포함)
 
   let h = 0;
   if (opts.groupHead) h += serifLines(opts.groupHead, 10.5, COL_W, { bold: true }) * 10.5 * 1.45 + 6;
@@ -520,11 +536,20 @@ function questionBlock(
     height: opts.part === "head" ? headH : opts.part === "tail" ? h - headH : h,
     render: (highlight, mode) => (
       <View>
-        {showHead && opts.groupHead && <Inline text={opts.groupHead} style={s.groupHead} />}
+        {showHead && opts.groupHead && (
+          <Inline text={opts.groupHead} style={RENDER_THEME ? [s.groupHead, { color: RENDER_THEME.color }] : s.groupHead} />
+        )}
         {showHead && (
           <View style={s.qRow}>
-            <T style={s.qNum}>{displayNo}.</T>
-            {stem ? <Inline text={stem} style={s.qText} /> : null}
+            <T style={RENDER_THEME ? [s.qNum, { color: RENDER_THEME.color }] : s.qNum}>
+              {RENDER_THEME ? String(displayNo).padStart(2, "0") : `${displayNo}.`}
+            </T>
+            {stem ? (
+              <T style={s.qText}>
+                {inlineNodes(stemMain)}
+                {tag ? <T style={s.sourceTag}>{tag}</T> : null}
+              </T>
+            ) : null}
           </View>
         )}
         {showHead && content}
@@ -625,7 +650,7 @@ function setPassageBlock(key: string, head: string | null, passage: string): Blo
     height: h,
     render: () => (
       <View>
-        {head && <Inline text={head} style={s.groupHead} />}
+        {head && <Inline text={head} style={RENDER_THEME ? [s.groupHead, { color: RENDER_THEME.color }] : s.groupHead} />}
         <Inline text={body} style={s.passage} />
         {notes.map((n, i) => (
           <T key={i} style={s.footnote}>
@@ -706,7 +731,7 @@ export function planMockPages(items: MockExamItem[], options: MockExamOptions) {
   const offset = options.includeListening ? 17 : 0;
   return packColumns(buildBlocks(items, offset, options), (b) => b.height * HEIGHT_PAD, {
     columnsPerPage: 2,
-    columnHeight: colHeightFor,
+    columnHeight: (i: number) => colHeightFor(i, !!options.theme),
     gap: ITEM_GAP,
   });
 }
@@ -768,6 +793,39 @@ function Footer({ pageNo, total }: { pageNo: number; total: number }) {
   );
 }
 
+// 교재(매거진형) 쪽 머리: 단원 번호 탭 + 교재 이름·단원 이름, 홀짝 쪽 대칭
+export function BookHeader({ th }: { th: BookTheme }) {
+  return (
+    <View style={{ height: HEADER_H }}>
+      <View style={{ flexDirection: "row", alignItems: "stretch", height: 34 }}>
+        <View style={{ backgroundColor: th.color, width: 44, alignItems: "center", justifyContent: "center", borderRadius: 3 }}>
+          <T style={{ color: "#FFFFFF", fontSize: 17, fontWeight: 700 }}>{th.unitNo}</T>
+        </View>
+        <View style={{ flex: 1, paddingLeft: 10, justifyContent: "center" }}>
+          <T style={{ fontSize: 7.5, color: th.color, letterSpacing: 1.5, fontWeight: 700 }}>
+            {`${th.series.toUpperCase()}  ·  ${th.season}`}
+          </T>
+          <T style={{ fontSize: 13, fontWeight: 700, marginTop: 1 }}>{th.unitTitle}</T>
+        </View>
+        <View style={{ justifyContent: "flex-end", paddingBottom: 2 }}>
+          <T style={{ fontSize: 8, color: "#8A8A8A", letterSpacing: 1 }}>{th.brand}</T>
+        </View>
+      </View>
+      <View style={{ borderBottomWidth: 1.2, borderBottomColor: th.color, marginTop: 6 }} />
+    </View>
+  );
+}
+
+export function BookFooter({ th }: { th: BookTheme }) {
+  return (
+    <View style={{ position: "absolute", bottom: 20, left: PAD_X, right: PAD_X, flexDirection: "row", alignItems: "center" }} fixed>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: th.color, marginRight: 5 }} />
+      <T style={{ fontSize: 8, color: "#8A8A8A", flex: 1 }}>{`${th.brand}  |  ${th.series}`}</T>
+      <T style={{ fontSize: 10, fontWeight: 700, color: th.color }} render={({ pageNumber }) => String(pageNumber)} />
+    </View>
+  );
+}
+
 function correctLabel(json: string): string {
   const idx = parseChoices(json).findIndex((c) => c.isCorrect);
   return idx >= 0 ? CIRCLE[idx] ?? String(idx + 1) : "?";
@@ -783,6 +841,8 @@ export function mockExamPages({
 }: MockExamPDFProps): ReactNode[] {
   const highlight = mode === "teacher" || showAnswers;
   const pages = planMockPages(items, options);
+  const th = options.theme ?? null;
+  RENDER_THEME = th;
   const total = pages.length;
 
   const column = (list: Block[]) => (
@@ -795,21 +855,21 @@ export function mockExamPages({
     </View>
   );
 
-  return pages.map((pg, i) => {
+  const out = pages.map((pg, i) => {
     const pageNo = i + 1;
     return (
       // Page에 wrap={false}를 주면 쪽 높이가 내용만큼 줄어든다(짧은 쪽은 가로로 뒤집힘) — 쪽은 항상 A4.
       // 대신 단 영역을 고정 높이 + wrap 끔으로 두어, 추정 오차가 있어도 다음 쪽으로 넘어가지 않는다(빈 쪽 방지)
       <Page key={`q${i}`} size="A4" style={s.page}>
-        {i === 0 ? <FirstHeader o={options} /> : <PageHeader o={options} pageNo={pageNo} />}
+        {th ? <BookHeader th={th} /> : i === 0 ? <FirstHeader o={options} /> : <PageHeader o={options} pageNo={pageNo} />}
         {pg.kind === "columns" ? (
           <View
-            style={revealOverflow ? s.columns : [s.columnsFixed, { height: columnsAreaHeight(i) }]}
+            style={revealOverflow ? s.columns : [s.columnsFixed, { height: columnsAreaHeight(i, !!options.theme) }]}
             wrap={revealOverflow}
           >
             {column(pg.columns[0] ?? [])}
             <View style={s.divider}>
-              <View style={s.dividerLine} />
+              <View style={th ? [s.dividerLine, { backgroundColor: "#CFCFCF" }] : s.dividerLine} />
             </View>
             {column(pg.columns[1] ?? [])}
           </View>
@@ -817,10 +877,12 @@ export function mockExamPages({
           // 한 단을 넘는 블록: 페이지 전체 폭
           <View style={{ paddingTop: 10 }}>{pg.item.render(highlight, mode)}</View>
         )}
-        <Footer pageNo={pageNo} total={total} />
+        {th ? <BookFooter th={th} /> : <Footer pageNo={pageNo} total={total} />}
       </Page>
     );
   });
+  RENDER_THEME = null;
+  return out;
 }
 
 // 정답(+해설) 쪽. withExplanations=false면 빠른 정답표만
@@ -829,16 +891,19 @@ export function mockAnswerPage({
   offset,
   withExplanations,
   title = "정답",
+  theme,
 }: {
   items: MockExamItem[];
   offset: number;
   withExplanations: boolean;
   title?: string;
+  theme?: BookTheme;
 }): ReactNode {
   const explained = withExplanations ? items.filter((it) => (it.question.explanation ?? "").trim()) : [];
   return (
     <Page key="answers" size="A4" style={s.page}>
-      <T style={s.answerTitle}>{title}</T>
+      {theme ? <BookHeader th={theme} /> : null}
+      <T style={theme ? [s.answerTitle, { color: theme.color }] : s.answerTitle}>{title}</T>
       <View style={s.answerGrid}>
         {items
           .filter((it) => !isWritingType(it.question.questionType))
@@ -854,11 +919,11 @@ export function mockAnswerPage({
         <>
           <T style={s.explainTitle}>해설</T>
           {explained.map((it) => {
-            const text = (it.question.explanation ?? "").trim();
+            const text = (it.question.explanation ?? "").trim().replace(/∼/g, "~"); // 글꼴에 없는 물결표
             return (
               // 긴 해설(지문 해석 포함)은 쪽을 넘어가도 되게
-              <View key={it.orderNum} style={s.explainItem} wrap={text.length > 1200}>
-                <T style={s.explainHead}>
+              <View key={it.orderNum} style={s.explainItem}>
+                <T style={s.explainHead} minPresenceAhead={40}>
                   {it.orderNum + offset}번
                   {isWritingType(it.question.questionType) ? "" : `  정답 ${correctLabel(it.question.choices)}`}
                   {examOfSource(it.question.source) ? `  〔${it.question.source}〕` : ""}
@@ -869,6 +934,7 @@ export function mockAnswerPage({
           })}
         </>
       )}
+      {theme ? <BookFooter th={theme} /> : null}
     </Page>
   );
 }

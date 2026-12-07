@@ -52,6 +52,9 @@ interface Prefs {
   period: string;
   subject: string;
   includeListening: boolean;
+  bookSeries: string; // 교재 이름(예: Arcane)
+  bookSeason: string; // 예: SEASON 1 (비우면 제목의 "시즌N")
+  bookColor: string;
 }
 function loadPrefs(): Partial<Prefs> {
   try {
@@ -81,16 +84,29 @@ export default function PDFDownloadButton({ exam, showAnswers }: Props) {
     grade: headerGrade(exam.headerInfo),
     includeListening: prefs.includeListening ?? true,
   }));
+  const [book, setBook] = useState(() => ({
+    series: prefs.bookSeries ?? "",
+    season: prefs.bookSeason ?? "",
+    color: prefs.bookColor || "#245B3E",
+  }));
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
 
   useEffect(() => {
     try {
-      const next: Prefs = { template, period: mock.period, subject: mock.subject, includeListening: mock.includeListening };
+      const next: Prefs = {
+        template,
+        period: mock.period,
+        subject: mock.subject,
+        includeListening: mock.includeListening,
+        bookSeries: book.series,
+        bookSeason: book.season,
+        bookColor: book.color,
+      };
       localStorage.setItem(PREFS_KEY, JSON.stringify(next));
     } catch {
       /* 저장 못 해도 동작 */
     }
-  }, [template, mock.period, mock.subject, mock.includeListening]);
+  }, [template, mock.period, mock.subject, mock.includeListening, book]);
 
   // 미리보기 창을 닫으면 만든 PDF 메모리 해제
   useEffect(() => {
@@ -111,6 +127,9 @@ export default function PDFDownloadButton({ exam, showAnswers }: Props) {
             items={exam.items}
             options={{ ...mock, examName: exam.title, includeListening: false, showSource: true, hideCheckNotice: true }}
             mode={mode}
+            series={book.series}
+            season={book.season}
+            color={book.color}
           />
         ) : template === "mock" ? (
           <MockExamPDF items={exam.items} options={mock} mode={mode} showAnswers={showAnswers} />
@@ -177,10 +196,39 @@ export default function PDFDownloadButton({ exam, showAnswers }: Props) {
       </div>
 
       {template === "textbook" && (
-        <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-2 max-w-md text-right">
-          표지 → 개념 설명(편집 화면의 &quot;안내사항&quot; 글) → 문제(2단, 문항마다 출처) → 학생용은 빠른 정답, 선생님용은 정답·해설.
-          표지 아래 한 줄은 시험지 설명이 들어갑니다.
-        </p>
+        <div className="flex flex-col items-end gap-2 max-w-md">
+          <div className="flex flex-wrap gap-2 items-center justify-end text-sm bg-gray-50 border border-gray-200 rounded-lg p-2">
+            <input
+              className={`${input} w-36`}
+              value={book.series}
+              onChange={(e) => setBook({ ...book, series: e.target.value })}
+              placeholder="교재 이름 (예: Arcane)"
+              aria-label="교재 이름"
+            />
+            <input
+              className={`${input} w-28`}
+              value={book.season}
+              onChange={(e) => setBook({ ...book, season: e.target.value })}
+              placeholder="SEASON 1"
+              aria-label="시즌 표기"
+            />
+            <label className="flex items-center gap-1">
+              색
+              <input
+                type="color"
+                value={book.color}
+                onChange={(e) => setBook({ ...book, color: e.target.value })}
+                className="w-8 h-7 border border-gray-300 rounded"
+                aria-label="교재 색"
+              />
+            </label>
+          </div>
+          <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-2 text-right">
+            표지 → 개념 설명(편집 화면의 &quot;안내사항&quot; 글) → 문제(2단, 문항마다 출처) → 학생용은 빠른 정답, 선생님용은 정답·해설.
+            안내사항 줄 맨 앞에 <code>@소단원 3-1 주제·제목·요지 | 20,22,23,24</code> 로 소단원을 나누고,
+            <code>@필기 2</code> 로 필기 쪽 2장을 넣습니다.
+          </p>
+        </div>
       )}
       {template === "mock" && (
         <div className="flex flex-wrap gap-2 items-center justify-end text-sm bg-gray-50 border border-gray-200 rounded-lg p-2">
