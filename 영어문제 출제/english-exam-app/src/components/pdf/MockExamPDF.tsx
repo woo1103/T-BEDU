@@ -480,18 +480,23 @@ function questionBlock(
       );
       break;
     }
-    case "summary":
-      h += passageHeight(parsed.mainPassage) + 18 + boxHeight(parsed.summaryText);
+    case "summary": {
+      // 기출 추출본에 남은 표 머리 "(A) (B)" 줄은 지문에서 뺀다
+      const main = parsed.mainPassage.replace(/\n[ \t]*(?:\([AB]\)[ \t]*)+(?=\n|$)/g, "");
+      // "… social __(B)__ ." 처럼 빈칸 뒤 띄어 쓴 마침표가 홀로 줄바꿈되지 않게
+      const summary = parsed.summaryText.replace(/\s+([.,?!])\s*$/, "$1");
+      h += passageHeight(main) + 18 + boxHeight(summary);
       content = (
         <>
-          <Inline text={parsed.mainPassage} style={s.passage} />
+          <Inline text={main} style={s.passage} />
           <T style={s.arrow}>↓</T>
           <View style={s.box}>
-            <Inline text={parsed.summaryText} style={s.boxText} />
+            <Inline text={summary} style={s.boxText} />
           </View>
         </>
       );
       break;
+    }
     case "writing":
       if (parsed.passage) h += passageHeight(parsed.passage);
       content = parsed.passage ? <Inline text={parsed.passage} style={s.passage} /> : null;
@@ -526,7 +531,8 @@ function questionBlock(
   const summaryRows =
     parsed.type === "summary"
       ? choices.map((c) => {
-          const m = c.text.match(/\(A\)\s*(.+?)\s*[…·\-—]{1,}\s*\(B\)\s*(.+)$/);
+          // 기출 추출본은 "(A) x …… (B) y" 말고 "x ······ y" / "x......y" 처럼 라벨 없이 오기도 한다
+          const m = c.text.match(/^\s*(?:\(A\)\s*)?(.+?)\s*(?:[…·]+|\.{2,}|[-—]{2,})\s*(?:\(B\)\s*)?(.+?)\s*$/);
           return { a: m ? m[1] : c.text, b: m ? m[2] : "", isCorrect: c.isCorrect };
         })
       : null;
