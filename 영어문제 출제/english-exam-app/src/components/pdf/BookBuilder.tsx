@@ -39,7 +39,6 @@ interface Prefs {
   notePages: number;
   bookRange: YearRange;
   weeklyRange: YearRange;
-  weeklyAnswers: boolean;
   coverCopy: string;
 }
 function loadPrefs(): Partial<Prefs> {
@@ -69,7 +68,6 @@ export default function BookBuilder() {
     notePages: prefs.notePages ?? 2,
     bookRange: prefs.bookRange ?? BOOK_RANGE,
     weeklyRange: prefs.weeklyRange ?? WEEKLY_RANGE,
-    weeklyAnswers: prefs.weeklyAnswers ?? false,
     coverCopy: prefs.coverCopy ?? DEFAULT_COVER_COPY,
   });
   const [kind, setKind] = useState<"book" | "weekly">("book");
@@ -124,7 +122,6 @@ export default function BookBuilder() {
         season: opt.season,
         band: opt.band,
         grade: u.grade ?? "",
-        answersForStudent: opt.weeklyAnswers,
       });
       const blob = await pdf(doc).toBlob();
       show(blob, `${opt.series || "교재"}_주간지_${unitLabel(u.title).tag}${mode === "teacher" ? "_선생님용" : "_학생용"}.pdf`);
@@ -222,12 +219,6 @@ export default function BookBuilder() {
               />
             </label>
           )}
-          {kind === "weekly" && (
-            <label className="flex items-center gap-1">
-              <input type="checkbox" checked={opt.weeklyAnswers} onChange={(e) => setOpt({ ...opt, weeklyAnswers: e.target.checked })} />
-              학생용에도 빠른 정답
-            </label>
-          )}
         </div>
         <div className="flex flex-wrap gap-3 items-center text-sm">
           <label className="flex items-center gap-2">
@@ -255,11 +246,11 @@ export default function BookBuilder() {
         </div>
         {kind === "weekly" ? (
           <p className="text-xs text-gray-500">
-            Theme 하나가 주간지 한 부입니다. 1쪽 표지(이름·날짜·점수 칸) → 2쪽(왼쪽)부터 문제, 번호는 1번부터. 선생님용 끝에는 정답과 해설이 붙습니다.
+            Theme 하나가 주간지 한 부입니다. 학생용에는 정답이 없습니다. 1쪽 표지(이름·날짜·점수 칸) → 2쪽(왼쪽)부터 문제, 번호는 1번부터. 선생님용 끝에는 정답과 해설이 붙습니다.
           </p>
         ) : (
         <p className="text-xs text-gray-500">
-          제목에 Prologue · N단원 · Epilogue 가 들어간 시험지를 그 순서로 묶습니다. 단원·소단원 간지와 정답은 오른쪽 쪽에서 시작하고,
+          제목에 Prologue · N단원 · Epilogue 가 들어간 시험지를 그 순서로 묶습니다. 단원·소단원·Practice 간지는 오른쪽 쪽, 문제는 왼쪽 쪽에서 시작하고(정답과 해설은 선생님용에만),
           모자라면 빈 쪽을 넣습니다. 소단원은 시험지 안내사항에 <code>@소단원 3-1 제목 | 20,22</code>, 제목만 있는 빈 쪽은 <code>@공백 제목</code>,
           간지 없는 문제 묶음은 <code>@문항 4-2 제목 | *</code> 로 적습니다.
         </p>

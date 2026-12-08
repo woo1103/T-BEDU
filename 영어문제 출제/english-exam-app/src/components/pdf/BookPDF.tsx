@@ -554,19 +554,22 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
     }
   }
 
-  // 정답
-  toOdd();
+  // 정답: 선생님용에만(학생에게는 답지를 주지 않는다 — 사용자 확정 2026-12-08)
   const teacher = input.mode === "teacher";
-  const answerTitle = teacher ? "정답과 해설" : "빠른 정답";
-  toc.push({ level: 0, tag: "Answers", title: answerTitle, page: cur });
-  const answer = mockAnswerPage({
-    items: allItems,
-    offset: 0,
-    withExplanations: teacher,
-    title: answerTitle,
-    theme: { color: accent, series, season: input.season, unitNo: "", unitTitle: answerTitle, brand },
-    book: { th: { ...baseTh, heading: answerTitle }, firstPage: cur },
-  });
+  let answer: ReactNode = null;
+  if (teacher) {
+    toOdd();
+    const answerTitle = "정답과 해설";
+    toc.push({ level: 0, tag: "Answers", title: answerTitle, page: cur });
+    answer = mockAnswerPage({
+      items: allItems,
+      offset: 0,
+      withExplanations: true,
+      title: answerTitle,
+      theme: { color: accent, series, season: input.season, unitNo: "", unitTitle: answerTitle, brand },
+      book: { th: { ...baseTh, heading: answerTitle }, firstPage: cur },
+    });
+  }
 
   const title = `${series} ${input.season}`.trim();
   return (
