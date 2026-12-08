@@ -464,6 +464,8 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
         }
         const items = groups[k].map((it) => ({ ...it, orderNum: ++no }));
         if (!items.length) continue;
+        // 문제는 항상 왼쪽(짝수) 쪽에서 시작해 펼친 면으로 이어지게: 오른쪽이면 필기 쪽 하나를 더 넣는다
+        if (!isLeftPage(cur)) push(<NotePage key={`pad${key++}`} th={sth} pageNo={cur} />, 1);
         allItems.push(...items);
         const opts: MockExamOptions = {
           examName: u.title,
