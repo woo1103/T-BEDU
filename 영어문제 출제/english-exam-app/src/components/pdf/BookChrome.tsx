@@ -56,8 +56,16 @@ export function LogoBadge({ th, size = 42 }: { th: BandTheme; size?: number }) {
 
 // 머리 안쪽(높이 BOOK_HEADER_H 칸 안에 그림): 모든 쪽에 로고 + 제목 상자(사용자 요청 2026-12-08).
 // first는 예전 "띠 위 작은 머리글" 쪽과 구분하던 값 — 지금은 쓰지 않는다
+// 오른쪽(홀수) 쪽은 띠 안에 흰 글씨 한 줄만(사용자 요청 2026-12-08): "Theme 3. 대의파악·함축 · 3-2 함축의미"
 function HeaderInner({ th, pageNo }: { th: BandTheme; pageNo: number; first?: boolean }) {
   const left = isLeftPage(pageNo);
+  if (!left) {
+    return (
+      <View style={{ position: "absolute", top: -BOOK_PAD_TOP, left: 0, right: 0, height: BAND_H, justifyContent: "center" }}>
+        <T style={{ fontSize: 10, fontWeight: 700, color: "#FFFFFF" }}>{th.sub ? `${th.heading}  ·  ${th.sub}` : th.heading}</T>
+      </View>
+    );
+  }
   return (
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: BOOK_HEADER_H }}>
       <View style={{ position: "absolute", top: -6, height: 34, left: left ? 50 : 0, right: left ? 0 : 50 }}>
