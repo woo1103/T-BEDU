@@ -456,7 +456,9 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
     let sections = blocks.filter((b): b is Sectioned => b.kind === "divider" || b.kind === "questions");
     if (!sections.length && u.items.length) {
       // 표시가 없으면: 단원 간지 → 필기 공백 → 문제
-      if (notePages > 0) blocks.push({ kind: "note", pages: notePages });
+      // 단, 안내사항에 @필기·@공백을 직접 적었으면 그 구성을 그대로 쓴다
+      if (notePages > 0 && !blocks.some((b) => b.kind === "note" || b.kind === "blank"))
+        blocks.push({ kind: "note", pages: notePages });
       const q: Sectioned = { kind: "questions", label: "", title: "", nums: [], catchAll: true };
       blocks.push(q);
       sections = [q];
