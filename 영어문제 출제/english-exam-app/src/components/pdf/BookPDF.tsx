@@ -66,7 +66,8 @@ export function unitLabel(title: string): UnitLabel {
       .replace(/\d+\s*단원/, "")
       .replace(/theme\s*\d+\.?/i, "")
       .replace(/prologue\.?|epilogue\.?/i, "")
-      .replace(/\([^)]*\)/g, "")
+      // 문항 번호 괄호 "(43~45번)"만 지운다 — "장문(2)" 같은 이름 속 괄호는 남김
+      .replace(/\s*\([^)]*번[^)]*\)/g, "")
       .trim() || title;
   const tag = kind === "prologue" ? "Prologue" : kind === "epilogue" ? "Epilogue" : `Theme ${no ?? ""}`.trim();
   return { kind, no, name, tag, heading: `${tag}. ${name}` };

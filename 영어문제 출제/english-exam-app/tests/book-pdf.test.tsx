@@ -12,6 +12,7 @@ describe("단원 이름", () => {
     expect(unitLabel("시즌1 Prologue 글 읽기")).toMatchObject({ kind: "prologue", heading: "Prologue. 글 읽기" });
     expect(unitLabel("시즌1 3단원 대의파악·함축 (20·22·23·24·21번)")).toMatchObject({ kind: "theme", no: 3, heading: "Theme 3. 대의파악·함축" });
     expect(unitLabel("시즌1 Epilogue 적용")).toMatchObject({ kind: "epilogue", heading: "Epilogue. 적용" });
+    expect(unitLabel("시즌1 2단원 장문(2) (43~45번)")).toMatchObject({ no: 2, name: "장문(2)", heading: "Theme 2. 장문(2)" });
   });
 
   it("Prologue → Theme 번호순 → Epilogue", () => {
