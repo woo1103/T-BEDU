@@ -4,7 +4,7 @@
  * 책 한 권(제본) PDF: 표지 → 목차 → Prologue → Theme 1~N → Epilogue → 정답.
  * 단원 = 시험지 1개. 시험지 제목으로 Prologue / Theme N / Epilogue 를 정한다.
  *
- * 제본: PDF 1쪽(표지)이 오른쪽 쪽. 짝수 쪽은 왼쪽, 홀수 쪽은 오른쪽. 단원 간지·소단원 간지·정답은
+ * 제본: PDF 1쪽(표지, 단면)이 오른쪽 쪽, 2쪽 목차가 왼쪽 쪽. 짝수 쪽은 왼쪽, 홀수 쪽은 오른쪽. 단원 간지·소단원 간지·정답은
  * 오른쪽 쪽에서 시작하고, 모자라면 빈 쪽을 넣는다. 그래서 넘치는 쪽(개념 글)은 먼저 따로 그려 쪽 수를 잰다.
  *
  * 시험지 안내사항 글의 표시(줄 맨 앞):
@@ -37,6 +37,9 @@ import {
   type BandTheme,
 } from "./BookChrome";
 import { ConceptBlocks, itemNumber } from "./TextbookPDF";
+import { CoverArt } from "./CoverArt";
+
+export const DEFAULT_COVER_COPY = "보이지 않던 글의 구조가\n보이기 시작한다";
 
 const NO_HYPHEN_BREAK = { hyphenationPenalty: 10000 } as object;
 function T(props: ComponentProps<typeof Text>) {
@@ -227,7 +230,8 @@ export interface BookInput {
   band?: string; // 띠 색
   notePages?: number; // 소단원 간지 다음 필기 공백 쪽 수
   grade?: string;
-  coverNote?: string; // 표지에 넣을 기출 범위 한 줄(예: 평가원 2023~2027학년도 + 3월 학평)
+  coverNote?: string; // (쓰지 않음) 예전 표지의 기출 범위 한 줄 — 출처는 문항에만 적는다(사용자 요청 2026-12-08)
+  coverCopy?: string; // 표지 문구(줄바꿈은 \n)
 }
 export type BookDoc = ReactElement<DocumentProps>;
 export type CountPages = (doc: BookDoc) => Promise<number>;
@@ -242,31 +246,19 @@ function BlankPage() {
   return <Page size="A4" style={s.bare} />;
 }
 
-// 표지: 띠 색 큰 면 + 장식 원 + 교재 이름 / 아래 흰 면에 단원 목록 + 기출 범위 + 학생용·선생님용
-function Cover({
-  th,
-  season,
-  teacher,
-  units,
-  note,
-}: {
-  th: BandTheme;
-  season: string;
-  teacher: boolean;
-  units: UnitLabel[];
-  note: string;
-}) {
+// 표지(단면 인쇄, 표지만): 띠 색 큰 면 + 장식 원 + 교재 이름·기출 범위 / 아래 흰 띠에 학생용·선생님용. 목차는 다음 쪽(왼쪽)
+function Cover({ th, season, teacher, copy }: { th: BandTheme; season: string; teacher: boolean; copy: string }) {
   const circle = (size: number, top: number, left: number, opacity: number) => (
     <View style={{ position: "absolute", top, left, width: size, height: size, borderRadius: size / 2, backgroundColor: "#FFFFFF", opacity }} />
   );
-  const half = Math.ceil(units.length / 2);
   return (
     <Page size="A4" style={s.bare}>
-      <View style={{ height: 500, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 50, overflow: "hidden" }}>
-        {circle(420, -140, 300, 0.16)}
-        {circle(220, 300, 380, 0.12)}
-        {circle(90, 210, 300, 0.18)}
-        {circle(36, 120, 470, 0.35)}
+      <View style={{ height: 660, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 50, overflow: "hidden" }}>
+        {circle(300, 520, -120, 0.1)}
+        {circle(60, 600, 250, 0.16)}
+        <View style={{ position: "absolute", top: 70, left: 236 }}>
+          <CoverArt series={th.series} size={420} />
+        </View>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <LogoBadge th={th} size={46} />
           <T style={{ marginLeft: 12, fontSize: 13, fontWeight: 700, letterSpacing: 2, color: "#FFFFFF" }}>{th.brand}</T>
@@ -274,29 +266,18 @@ function Cover({
             <T style={{ fontSize: 9.5, letterSpacing: 3, color: "#FFFFFF", fontWeight: 700 }}>{season}</T>
           </View>
         </View>
-        <T style={{ marginTop: 120, fontSize: 10, letterSpacing: 6, color: "#FFFFFF" }}>ENGLISH READING · 수능 영어 독해</T>
-        <T style={{ fontSize: 72, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.15, marginTop: 4 }}>{th.series}</T>
-        <View style={{ width: 80, height: 5, backgroundColor: "#FFFFFF", marginTop: 14 }} />
-        <T style={{ marginTop: 16, fontSize: 13, color: "#FFFFFF", fontWeight: 700, lineHeight: 1.5 }}>유형별 기출로 완성하는 글 읽기</T>
-        {note ? <T style={{ marginTop: 4, fontSize: 9.5, color: "#FFFFFF", lineHeight: 1.5 }}>{note}</T> : null}
-      </View>
-      <View style={{ paddingHorizontal: 54, paddingTop: 30 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
-          <T style={{ fontSize: 9, letterSpacing: 4, color: th.accent, fontWeight: 700 }}>CONTENTS</T>
-          <View style={{ flex: 1, height: 0.8, backgroundColor: "#D8D8D8", marginLeft: 10 }} />
-        </View>
-        <View style={{ flexDirection: "row" }}>
-          {[units.slice(0, half), units.slice(half)].map((col, ci) => (
-            <View key={ci} style={{ flex: 1, paddingRight: ci === 0 ? 14 : 0 }}>
-              {col.map((u, i) => (
-                <View key={i} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 4.5, borderBottomWidth: 0.5, borderBottomColor: "#EAEAEA" }}>
-                  <T style={{ width: 66, fontSize: 9.5, fontWeight: 700, color: th.accent }}>{u.tag}</T>
-                  <T style={{ flex: 1, fontSize: 10 }}>{u.name}</T>
-                </View>
-              ))}
-            </View>
+        <View style={{ position: "absolute", left: 54, right: 54, bottom: 56 }}>
+          {copy.split("\n").map((line, i) => (
+            <T key={i} style={{ fontSize: 21, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.45 }}>{line}</T>
           ))}
+          <T style={{ marginTop: 18, fontSize: 10, letterSpacing: 6, color: "#FFFFFF" }}>ENGLISH READING</T>
+          <T style={{ fontSize: 76, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.1 }}>{th.series}</T>
+          <View style={{ width: 80, height: 5, backgroundColor: "#FFFFFF", marginTop: 12 }} />
         </View>
+      </View>
+      <View style={{ paddingHorizontal: 54, paddingTop: 26 }}>
+        <T style={{ fontSize: 14, fontWeight: 700, color: "#1A1A1A" }}>수능 영어 독해 · 유형별 기출 완성</T>
+        <T style={{ marginTop: 6, fontSize: 10, color: "#6A6A6A", lineHeight: 1.6 }}>글 읽기의 틀부터 유형별 풀이, 실전 적용까지 한 권으로</T>
       </View>
       <View style={{ position: "absolute", bottom: 40, left: 54, right: 54, flexDirection: "row", alignItems: "center" }}>
         <View style={{ backgroundColor: teacher ? th.accent : th.band, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4 }}>
@@ -438,7 +419,7 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
   const body: ReactNode[] = [];
   const toc: TocRow[] = [];
   const allItems: MockExamItem[] = [];
-  let cur = 5; // 1 표지, 2 표지 뒤, 3 목차, 4 목차 뒤 → 5쪽(오른쪽)부터
+  let cur = 3; // 1 표지(단면), 2 목차(왼쪽) → 3쪽(오른쪽)부터 단원 — 목차와 첫 단원 간지가 펼친 면
   let no = 0;
   let key = 0;
   const push = (el: ReactNode, n: number) => {
@@ -492,13 +473,13 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
           const el = <SectionDivider key={`sd${key++}`} th={sth} label={b.label} title={b.title} concept={b.concept} />;
           push(el, await measure(el));
           for (let i = 0; i < notePages; i++) push(<NotePage key={`np${key++}`} th={sth} pageNo={cur} />, 1);
-        } else if (secTitle) {
-          toc.push({ level: 1, title: secTitle, page: cur });
         }
         const items = groups[k].map((it) => ({ ...it, orderNum: ++no }));
-        if (!items.length) continue;
         // 문제는 항상 왼쪽(짝수) 쪽에서 시작해 펼친 면으로 이어지게: 오른쪽이면 필기 쪽 하나를 더 넣는다
-        if (!isLeftPage(cur)) push(<NotePage key={`pad${key++}`} th={sth} pageNo={cur} />, 1);
+        if (items.length && !isLeftPage(cur)) push(<NotePage key={`pad${key++}`} th={sth} pageNo={cur} />, 1);
+        // 간지 없는 문항 묶음은 목차에 문제 시작 쪽을 적는다
+        if (b.kind !== "divider" && secTitle) toc.push({ level: 1, title: secTitle, page: cur });
+        if (!items.length) continue;
         allItems.push(...items);
         const opts: MockExamOptions = {
           examName: u.title,
@@ -537,10 +518,8 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
   const title = `${series} ${input.season}`.trim();
   return (
     <Document title={title}>
-      <Cover th={baseTh} season={input.season} teacher={teacher} units={units.map((u) => unitLabel(u.title))} note={input.coverNote ?? ""} />
-      <BlankPage />
-      <Toc th={baseTh} rows={toc} pageNo={3} />
-      <BlankPage />
+      <Cover th={baseTh} season={input.season} teacher={teacher} copy={input.coverCopy ?? DEFAULT_COVER_COPY} />
+      <Toc th={baseTh} rows={toc} pageNo={2} />
       {body}
       {answer}
     </Document>
@@ -558,11 +537,11 @@ export interface WeeklyInput {
   brand?: string;
   band?: string;
   grade?: string;
-  rangeNote?: string; // 예: 평가원 2023~2024학년도 + 3월 고3 학평 2022~2023학년도
+  rangeNote?: string; // (쓰지 않음) 출처는 문항에만 적는다
   answersForStudent?: boolean; // 학생용에도 빠른 정답을 넣을지(기본: 안 넣음)
 }
 
-function WeeklyCover({ th, label, note, count, teacher }: { th: BandTheme; label: UnitLabel; note: string; count: number; teacher: boolean }) {
+function WeeklyCover({ th, label, count, teacher }: { th: BandTheme; label: UnitLabel; count: number; teacher: boolean }) {
   const field = (name: string) => (
     <View key={name} style={{ flex: 1, flexDirection: "row", alignItems: "flex-end", marginRight: 14 }}>
       <T style={{ fontSize: 10, color: "#555555", marginRight: 6 }}>{name}</T>
@@ -579,7 +558,6 @@ function WeeklyCover({ th, label, note, count, teacher }: { th: BandTheme; label
         </View>
         <T style={{ marginTop: 70, fontSize: 10, letterSpacing: 6, color: "#FFFFFF" }}>WEEKLY HOMEWORK</T>
         <T style={{ fontSize: 34, fontWeight: 700, color: "#FFFFFF", marginTop: 6 }}>{label.heading}</T>
-        {note ? <T style={{ marginTop: 10, fontSize: 9.5, color: "#FFFFFF" }}>{note}</T> : null}
       </View>
       <View style={{ paddingHorizontal: 54, paddingTop: 40 }}>
         <View style={{ flexDirection: "row" }}>{["이름", "날짜", "점수"].map(field)}</View>
@@ -655,7 +633,7 @@ export function buildWeekly(input: WeeklyInput): BookDoc {
 
   return (
     <Document title={`${series} 주간지 ${label.tag}`}>
-      <WeeklyCover th={th} label={label} note={input.rangeNote ?? ""} count={allItems.length} teacher={teacher} />
+      <WeeklyCover th={th} label={label} count={allItems.length} teacher={teacher} />
       {body}
       {answer}
     </Document>

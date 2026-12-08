@@ -53,7 +53,7 @@ describe("구성 표시", () => {
 });
 
 describe("책 PDF", () => {
-  it("표지·목차 뒤 5쪽(오른쪽)부터 단원, 간지 → 필기 2쪽 → 문제 → 정답은 오른쪽 쪽에서", async () => {
+  it("표지 1쪽·목차 2쪽(왼쪽) 뒤 3쪽(오른쪽)부터 단원, 간지 → 필기 2쪽 → 문제 → 정답은 오른쪽 쪽에서", async () => {
     const items = makeItems(11, 6, 18);
     const doc = await buildBook({ units: [{ title: "시즌1 1단원 목적·심경", items }], mode: "student", series: "Arcane", season: "SEASON 1" }, countPages);
     const buf = await renderToBuffer(doc);
@@ -68,7 +68,7 @@ describe("책 PDF", () => {
       theme: { color: "#000000", series: "", season: "", unitNo: "", unitTitle: "", brand: "", plainNumbers: true },
     };
     const q = planMockPages(items, opts).length;
-    let last = 5 + 1 + 2 + q - 1; // 마지막 문제 쪽
+    let last = 3 + 1 + 2 + q - 1; // 마지막 문제 쪽
     if ((last + 1) % 2 === 0) last++; // 정답이 오른쪽 쪽에서 시작하도록 빈 쪽
     expect(countPdfPages(buf)).toBe(last + 1);
   });

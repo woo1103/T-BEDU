@@ -10,7 +10,7 @@ import {
   buildBook,
   buildWeekly,
   filterByYear,
-  rangeNote,
+  DEFAULT_COVER_COPY,
   sortUnits,
   unitLabel,
   BOOK_RANGE,
@@ -40,6 +40,7 @@ interface Prefs {
   bookRange: YearRange;
   weeklyRange: YearRange;
   weeklyAnswers: boolean;
+  coverCopy: string;
 }
 function loadPrefs(): Partial<Prefs> {
   try {
@@ -69,6 +70,7 @@ export default function BookBuilder() {
     bookRange: prefs.bookRange ?? BOOK_RANGE,
     weeklyRange: prefs.weeklyRange ?? WEEKLY_RANGE,
     weeklyAnswers: prefs.weeklyAnswers ?? false,
+    coverCopy: prefs.coverCopy ?? DEFAULT_COVER_COPY,
   });
   const [kind, setKind] = useState<"book" | "weekly">("book");
   const [busy, setBusy] = useState<string | null>(null);
@@ -122,7 +124,6 @@ export default function BookBuilder() {
         season: opt.season,
         band: opt.band,
         grade: u.grade ?? "",
-        rangeNote: rangeNote(opt.weeklyRange),
         answersForStudent: opt.weeklyAnswers,
       });
       const blob = await pdf(doc).toBlob();
@@ -147,8 +148,7 @@ export default function BookBuilder() {
           band: opt.band,
           notePages: opt.notePages,
           grade: chosen[0]?.grade ?? "",
-          // 표지의 기출 범위 한 줄: 고른 수록 학년도
-          coverNote: rangeNote(opt.bookRange),
+          coverCopy: opt.coverCopy,
         },
         countPages
       );
@@ -210,6 +210,18 @@ export default function BookBuilder() {
           <span className="font-medium text-gray-700">수록 학년도</span>
           <label className="flex items-center gap-1">평가원 {yearBox("mock", 0)} ~ {yearBox("mock", 1)}</label>
           <label className="flex items-center gap-1">3월 학평 {yearBox("march", 0)} ~ {yearBox("march", 1)}</label>
+          {kind === "book" && (
+            <label className="flex items-center gap-2 w-full">
+              표지 문구
+              <textarea
+                className={`${input} flex-1`}
+                rows={2}
+                value={opt.coverCopy}
+                onChange={(e) => setOpt({ ...opt, coverCopy: e.target.value })}
+                aria-label="표지 문구"
+              />
+            </label>
+          )}
           {kind === "weekly" && (
             <label className="flex items-center gap-1">
               <input type="checkbox" checked={opt.weeklyAnswers} onChange={(e) => setOpt({ ...opt, weeklyAnswers: e.target.checked })} />

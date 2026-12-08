@@ -188,7 +188,7 @@ const s = StyleSheet.create({
     fontSize: P_FS,
     lineHeight: 1.55,
     textAlign: "justify",
-    textIndent: P_INDENT,
+    textIndent: 0, // 지문 첫 문단은 들여쓰지 않는다(사용자 요청 2026-12-08). 장문 세트의 둘째 문단부터만 들여씀
     paddingLeft: INSET,
     marginBottom: 6,
   },
@@ -644,7 +644,7 @@ const CHECK_NOTICE = "* 확인 사항\n답안지의 해당란에 필요한 내�
 
 // 장문 세트 지문 한 문단: 첫 문단엔 "[41~42] 다음 글을 읽고, 물음에 답하시오." 머리
 // cont: 앞 조각에서 이어지는 문장들(새 문단이 아니므로 들여쓰기 없음), joinBelow: 다음 조각이 이어지므로 아래 여백 없음
-function setPassageBlock(key: string, head: string | null, passage: string, o: { cont?: boolean; joinBelow?: boolean } = {}): Block {
+function setPassageBlock(key: string, head: string | null, passage: string, o: { cont?: boolean; joinBelow?: boolean; indent?: boolean } = {}): Block {
   const { body, notes } = splitFootnotes(passage);
   const h =
     (head ? serifLines(head, 10.5, COL_W, { bold: true }) * 10.5 * 1.45 + 6 : 0) +
@@ -658,7 +658,7 @@ function setPassageBlock(key: string, head: string | null, passage: string, o: {
         {head && <Inline text={head} style={RENDER_THEME ? [s.groupHead, { color: RENDER_THEME.color }] : s.groupHead} />}
         <Inline
           text={body}
-          style={o.cont || o.joinBelow ? [s.passage, o.cont ? { textIndent: 0 } : {}, o.joinBelow ? { marginBottom: 0 } : {}] : s.passage}
+          style={o.indent || o.joinBelow ? [s.passage, o.indent && !o.cont ? { textIndent: P_INDENT } : {}, o.joinBelow ? { marginBottom: 0 } : {}] : s.passage}
         />
         {notes.map((n, i) => (
           <T key={i} style={s.footnote}>
@@ -728,7 +728,7 @@ function buildBlocks(rawItems: MockExamItem[], offset: number, options: MockExam
     // 문단마다 블록 하나 → 단에 차례로 흘려 넣는다(43~45번 (A)~(D)처럼)
     const paras = setParagraphs(run.items[0].question.passage);
     paras.forEach((para, k) => {
-      const b = setPassageBlock(`set${first}-${k}`, k === 0 ? `[${first}~${last}] ${SET_HEAD}` : null, para.text, para);
+      const b = setPassageBlock(`set${first}-${k}`, k === 0 ? `[${first}~${last}] ${SET_HEAD}` : null, para.text, { ...para, indent: k > 0 });
       blocks.push(k < paras.length - 1 ? { ...b, joinNext: true } : b);
     });
     for (const it of run.items) {
