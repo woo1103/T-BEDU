@@ -334,6 +334,7 @@ function Toc({ th, rows, pageNo }: { th: BandTheme; rows: TocRow[]; pageNo: numb
 function UnitDivider({ th, label, sections, pageNo }: { th: BandTheme; label: UnitLabel; sections: string[]; pageNo: number }) {
   const big = label.kind === "theme" ? String(label.no ?? "").padStart(2, "0") : label.tag;
   const left = isLeftPage(pageNo);
+  const dense = sections.length > 8;
   return (
     <Page size="A4" style={s.bare}>
       <View style={{ height: 420, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 60, alignItems: left ? "flex-start" : "flex-end" }}>
@@ -347,9 +348,10 @@ function UnitDivider({ th, label, sections, pageNo }: { th: BandTheme; label: Un
       {sections.length ? (
         <View style={{ paddingHorizontal: 54, paddingTop: 34 }}>
           {sections.map((t, i) => (
-            <View key={i} style={{ flexDirection: "row", paddingVertical: 7, borderBottomWidth: 0.6, borderBottomColor: "#D5D5D5" }}>
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: th.band, marginTop: 6, marginRight: 10 }} />
-              <T style={{ fontSize: 12 }}>{t}</T>
+            // 목록이 길면(예: Prologue 12줄) 글자·줄 간격을 줄여 쪽 번호와 겹치지 않게
+            <View key={i} style={{ flexDirection: "row", paddingVertical: dense ? 3.5 : 7, borderBottomWidth: 0.6, borderBottomColor: "#D5D5D5" }}>
+              <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: th.band, marginTop: dense ? 5 : 6, marginRight: 10 }} />
+              <T style={{ fontSize: dense ? 10.5 : 12 }}>{t}</T>
             </View>
           ))}
         </View>
