@@ -88,7 +88,8 @@ export function packColumns<T>(
   items: T[],
   heightOf: (item: T) => number,
   // columnHeight: 고정값 또는 쪽 번호(0부터)별 높이(첫 쪽 머리가 큰 양식 등)
-  opts: { columnsPerPage: number; columnHeight: number | ((pageIndex: number) => number); gap: number }
+  // breakBefore: 참이면 그 항목은 새 쪽에서 시작(예: 교재의 장문 세트는 한 쪽에 한 지문)
+  opts: { columnsPerPage: number; columnHeight: number | ((pageIndex: number) => number); gap: number; breakBefore?: (item: T) => boolean }
 ): PackedPage<T>[] {
   const { columnsPerPage, gap } = opts;
   const heightAt = (p: number) =>
@@ -104,6 +105,7 @@ export function packColumns<T>(
   };
 
   for (const item of items) {
+    if (opts.breakBefore?.(item)) flush();
     const h = heightOf(item);
     const columnHeight = heightAt(pages.length);
     if (h > columnHeight) {

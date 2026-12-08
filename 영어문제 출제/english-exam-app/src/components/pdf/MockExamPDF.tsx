@@ -119,6 +119,8 @@ const ITEM_GAP = 16;
 const HEIGHT_PAD = 1.03;
 
 const NUM_W = 20; // 문항 번호 칸
+// 세 자리 번호(책 전체로 이어지는 100번대)는 칸을 넓혀 "165.윗글의"처럼 붙지 않게
+const numW = (no: number) => (no >= 100 ? 28 : NUM_W);
 const Q_FS = 10;
 const Q_LH = Q_FS * 1.45;
 const P_FS = 9.8;
@@ -386,6 +388,7 @@ function Choices({ choices, highlight }: { choices: Choice[]; highlight: boolean
 interface Block {
   key: string;
   height: number;
+  pageBreak?: boolean; // 새 쪽에서 시작(교재: 장문 세트는 한 쪽에 한 지문)
   joinNext?: boolean; // 다음 블록과 붙여 그린다(장문 지문의 이어지는 문단). 배치 계산은 간격을 그대로 두므로 넘치지 않는다
   render: (highlight: boolean, mode: "student" | "teacher") => ReactNode;
 }
@@ -422,7 +425,7 @@ function questionBlock(
 
   let h = 0;
   if (opts.groupHead) h += serifLines(opts.groupHead, 10.5, COL_W, { bold: true }) * 10.5 * 1.45 + 6;
-  h += stem ? Math.max(serifLines(stem, Q_FS, COL_W - NUM_W) * Q_LH, 11 * 1.45) + 6 : 11 * 1.45 + 6;
+  h += stem ? Math.max(serifLines(stem, Q_FS, COL_W - numW(displayNo)) * Q_LH, 11 * 1.45) + 6 : 11 * 1.45 + 6;
 
   let content: ReactNode = null;
   switch (parsed.type) {
@@ -545,7 +548,7 @@ function questionBlock(
         )}
         {showHead && (
           <View style={s.qRow}>
-            <T style={RENDER_THEME ? [s.qNum, { color: RENDER_THEME.color }] : s.qNum}>
+            <T style={[s.qNum, { width: numW(displayNo) }, RENDER_THEME ? { color: RENDER_THEME.color } : {}]}>
               {RENDER_THEME && !RENDER_THEME.plainNumbers ? String(displayNo).padStart(2, "0") : `${displayNo}.`}
             </T>
             {stem ? (
@@ -717,12 +720,24 @@ function buildBlocks(rawItems: MockExamItem[], offset: number, options: MockExam
     stemGroupBlocks(singles, offset, blocks);
     singles = [];
   };
+  // 교재(책·주간지)에서는 장문 세트를 새 쪽에서 시작하고, 세트 뒤 문항도 새 쪽에서(한 쪽에 한 지문 — 사용자 요청 2026-12-08)
+  const oneSetPerPage = !!options.book;
+  let breakNext = false;
+  const markBreak = (from: number) => {
+    if (breakNext && blocks.length > from) blocks[from] = { ...blocks[from], pageBreak: true };
+    breakNext = false;
+  };
   for (const run of groupSetRuns(items)) {
     if (!run.set) {
       singles.push(...run.items);
       continue;
     }
-    flush();
+    {
+      const from = blocks.length;
+      flush();
+      markBreak(from);
+    }
+    const setStart = blocks.length;
     const first = run.items[0].orderNum + offset;
     const last = run.items[run.items.length - 1].orderNum + offset;
     // 문단마다 블록 하나 → 단에 차례로 흘려 넣는다(43~45번 (A)~(D)처럼)
@@ -734,8 +749,16 @@ function buildBlocks(rawItems: MockExamItem[], offset: number, options: MockExam
     for (const it of run.items) {
       blocks.push(...fitBlocks({ ...it, question: { ...it.question, passage: "" } }, it.orderNum + offset, {}));
     }
+    if (oneSetPerPage) {
+      blocks[setStart] = { ...blocks[setStart], pageBreak: true };
+      breakNext = true;
+    }
   }
-  flush();
+  {
+    const from = blocks.length;
+    flush();
+    markBreak(from);
+  }
   if (!options.hideCheckNotice) blocks.push(noticeBlock("check", CHECK_NOTICE));
   return blocks;
 }
@@ -773,6 +796,7 @@ export function planMockPages(items: MockExamItem[], options: MockExamOptions) {
     columnsPerPage: 2,
     columnHeight: (i: number) => colHeightFor(i, !!options.theme),
     gap: ITEM_GAP,
+    breakBefore: (b) => !!b.pageBreak,
   });
 }
 
