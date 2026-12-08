@@ -496,7 +496,9 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
       ? [...(hasPrinciple ? [PRINCIPLE] : []), PRACTICE]
       : blocks
           .filter((b) => b.kind === "divider" || b.kind === "blank" || (b.kind === "questions" && b.label))
-          .map((b) => (b.kind === "blank" ? b.title : `${(b as Sectioned).label} ${(b as Sectioned).title}`.trim()));
+          .map((b) => (b.kind === "blank" ? b.title : `${(b as Sectioned).label} ${(b as Sectioned).title}`.trim()))
+          // 간지 목록에는 "… 연습" 묶음 줄을 빼고 제목만(목차에는 남김)
+          .filter((t) => !/연습$/.test(t));
     push(<UnitDivider key={`ud${key++}`} th={th} label={label} sections={subTitles} pageNo={cur} />, 1);
     if (flat && hasPrinciple) toc.push({ level: 1, title: PRINCIPLE, page: cur });
 
