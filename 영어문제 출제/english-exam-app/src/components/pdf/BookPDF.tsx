@@ -377,7 +377,41 @@ function SectionDivider({ th, label, title, concept }: { th: BandTheme; label: s
 }
 
 // 필기 공백 쪽(제목이 있으면 맨 위에 제목만)
-function NotePage({ th, pageNo, title }: { th: BandTheme; pageNo: number; title?: string }) {
+// Theme 안을 원리 → 문제편으로 나눈다(사용자 확정 2026-12-08)
+export const PRINCIPLE = "Key Principle · 핵심 원리";
+export const PRACTICE = "Practice · 기출 적용";
+
+// 문제편 간지(오른쪽 쪽): 다음 쪽(왼쪽)부터 문제가 펼친 면으로 이어진다
+function PracticeDivider({ th, pageNo, section, count }: { th: BandTheme; pageNo: number; section: string; count: number }) {
+  const check = (name: string, tail: string) => (
+    <View style={{ flexDirection: "row", alignItems: "flex-end", marginRight: 22 }}>
+      <T style={{ fontSize: 10, color: "#666666", marginRight: 6 }}>{name}</T>
+      <View style={{ width: 70, borderBottomWidth: 0.8, borderBottomColor: "#A0A0A0", height: 14 }} />
+      {tail ? <T style={{ fontSize: 10, color: "#666666", marginLeft: 4 }}>{tail}</T> : null}
+    </View>
+  );
+  return (
+    <Page size="A4" style={s.page}>
+      <BandStrip color={th.band} />
+      <BandHeader th={th} pageNo={pageNo} first={false} />
+      <View style={{ marginTop: 200, alignItems: "flex-end" }}>
+        <T style={{ fontSize: 11, letterSpacing: 6, color: "#8A8A8A" }}>{th.heading}</T>
+        <T style={{ fontSize: 54, fontWeight: 700, color: th.accent, lineHeight: 1.15, marginTop: 6 }}>Practice</T>
+        <T style={{ fontSize: 20, fontWeight: 700, marginTop: 2 }}>기출 적용</T>
+        {section ? <T style={{ fontSize: 12, color: "#555555", marginTop: 8 }}>{section}</T> : null}
+        <View style={{ width: 90, height: 5, backgroundColor: th.band, marginTop: 16 }} />
+        <T style={{ fontSize: 10.5, color: "#555555", marginTop: 14 }}>{`기출 ${count}문항`}</T>
+      </View>
+      <View style={{ position: "absolute", bottom: 90, right: BOOK_PAD_X, flexDirection: "row" }}>
+        {check("푼 날짜", "")}
+        {check("맞은 개수", `/ ${count}`)}
+      </View>
+      <BandFooter th={th} pageNo={pageNo} />
+    </Page>
+  );
+}
+
+function NotePage({ th, pageNo, title, label = "NOTE" }: { th: BandTheme; pageNo: number; title?: string; label?: string }) {
   return (
     <Page size="A4" style={s.page}>
       <BandStrip color={th.band} />
@@ -388,7 +422,7 @@ function NotePage({ th, pageNo, title }: { th: BandTheme; pageNo: number; title?
           <T style={{ fontSize: 17, fontWeight: 700 }}>{title}</T>
         </View>
       ) : (
-        <T style={{ fontSize: 9, letterSpacing: 4, color: "#B0B0B0", marginTop: 4, textAlign: isLeftPage(pageNo) ? "left" : "right" }}>NOTE</T>
+        <T style={{ fontSize: 9, letterSpacing: 4, color: "#B0B0B0", marginTop: 4, textAlign: isLeftPage(pageNo) ? "left" : "right" }}>{label}</T>
       )}
       <BandFooter th={th} pageNo={pageNo} />
     </Page>
@@ -446,40 +480,58 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
       sections = [q];
     }
     const groups = assignItems(u.items, sections);
+    // Theme은 원리(Key Principle) → 문제편(Practice). 소단원이 있으면 소단원마다 원리 → 문제편
+    const isTheme = label.kind === "theme";
+    const hasSections = blocks.some((b) => b.kind === "divider");
+    const flat = isTheme && !hasSections; // 소단원 없는 Theme: 단원 전체가 원리 하나 + 문제편 하나
+    const pth: BandTheme = flat ? { ...th, sub: PRINCIPLE } : th; // 원리 쪽 머리
+    const noteLabel = isTheme ? "KEY PRINCIPLE" : "NOTE";
+    const hasPrinciple = blocks.some((b) => b.kind === "concept" || b.kind === "note" || b.kind === "blank");
 
     toOdd();
     toc.push({ level: 0, tag: label.tag, title: label.name, page: cur });
-    const subTitles = blocks
-      .filter((b) => b.kind === "divider" || b.kind === "blank" || (b.kind === "questions" && b.label))
-      .map((b) => (b.kind === "blank" ? b.title : `${(b as Sectioned).label} ${(b as Sectioned).title}`.trim()));
+    const subTitles = flat
+      ? [...(hasPrinciple ? [PRINCIPLE] : []), PRACTICE]
+      : blocks
+          .filter((b) => b.kind === "divider" || b.kind === "blank" || (b.kind === "questions" && b.label))
+          .map((b) => (b.kind === "blank" ? b.title : `${(b as Sectioned).label} ${(b as Sectioned).title}`.trim()));
     push(<UnitDivider key={`ud${key++}`} th={th} label={label} sections={subTitles} pageNo={cur} />, 1);
+    if (flat && hasPrinciple) toc.push({ level: 1, title: PRINCIPLE, page: cur });
 
     for (const b of blocks) {
       if (b.kind === "concept") {
-        const el = (start: number) => <ConceptFlow key={`cf${key++}`} th={th} text={b.text} firstPage={start} />;
+        const el = (start: number) => <ConceptFlow key={`cf${key++}`} th={pth} text={b.text} firstPage={start} />;
         const n = await measure(el(cur));
         push(el(cur), n);
       } else if (b.kind === "note") {
-        for (let i = 0; i < b.pages; i++) push(<NotePage key={`np${key++}`} th={th} pageNo={cur} />, 1);
+        for (let i = 0; i < b.pages; i++) push(<NotePage key={`np${key++}`} th={pth} pageNo={cur} label={noteLabel} />, 1);
       } else if (b.kind === "blank") {
         toc.push({ level: 1, title: b.title, page: cur });
-        push(<NotePage key={`bt${key++}`} th={th} pageNo={cur} title={b.title} />, 1);
+        push(<NotePage key={`bt${key++}`} th={pth} pageNo={cur} title={b.title} />, 1);
       } else {
         const k = sections.indexOf(b);
         const secTitle = `${b.label} ${b.title}`.trim();
-        const sth: BandTheme = { ...th, sub: secTitle || undefined };
+        let sth: BandTheme = { ...th, sub: secTitle || undefined };
         if (b.kind === "divider") {
           toOdd();
           toc.push({ level: 1, title: secTitle, page: cur });
           const el = <SectionDivider key={`sd${key++}`} th={sth} label={b.label} title={b.title} concept={b.concept} />;
           push(el, await measure(el));
-          for (let i = 0; i < notePages; i++) push(<NotePage key={`np${key++}`} th={sth} pageNo={cur} />, 1);
+          for (let i = 0; i < notePages; i++) push(<NotePage key={`np${key++}`} th={sth} pageNo={cur} label={noteLabel} />, 1);
         }
         const items = groups[k].map((it) => ({ ...it, orderNum: ++no }));
-        // 문제는 항상 왼쪽(짝수) 쪽에서 시작해 펼친 면으로 이어지게: 오른쪽이면 필기 쪽 하나를 더 넣는다
-        if (items.length && !isLeftPage(cur)) push(<NotePage key={`pad${key++}`} th={sth} pageNo={cur} />, 1);
-        // 간지 없는 문항 묶음은 목차에 문제 시작 쪽을 적는다
-        if (b.kind !== "divider" && secTitle) toc.push({ level: 1, title: secTitle, page: cur });
+        if (isTheme && items.length) {
+          // 문제편 간지는 오른쪽 쪽 → 문제는 그 다음 왼쪽 쪽부터 펼친 면으로. 왼쪽이면 원리 쪽(필기)을 하나 더 넣는다
+          if (isLeftPage(cur)) push(<NotePage key={`pad${key++}`} th={b.kind === "divider" ? sth : pth} pageNo={cur} label={noteLabel} />, 1);
+          sth = { ...th, sub: secTitle ? `${secTitle}  ·  Practice` : PRACTICE };
+          toc.push({ level: 1, title: secTitle ? `${secTitle} · Practice` : PRACTICE, page: cur });
+          push(<PracticeDivider key={`pd${key++}`} th={sth} pageNo={cur} section={secTitle} count={items.length} />, 1);
+        } else {
+          // 문제는 항상 왼쪽(짝수) 쪽에서 시작해 펼친 면으로 이어지게: 오른쪽이면 필기 쪽 하나를 더 넣는다
+          if (items.length && !isLeftPage(cur)) push(<NotePage key={`pad${key++}`} th={sth} pageNo={cur} />, 1);
+          // 간지 없는 문항 묶음은 목차에 문제 시작 쪽을 적는다
+          if (b.kind !== "divider" && secTitle) toc.push({ level: 1, title: secTitle, page: cur });
+        }
         if (!items.length) continue;
         allItems.push(...items);
         const opts: MockExamOptions = {
