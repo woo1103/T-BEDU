@@ -1,7 +1,7 @@
 // 책(제본) 한 권 PDF: 단원 이름, 구성 표시, 문항 배정, 쪽 수(왼쪽·오른쪽 맞춤)
 import { describe, expect, it } from "vitest";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { accentOf, assignItems, buildBook, parseUnit, sortUnits, unitLabel, type CountPages } from "@/components/pdf/BookPDF";
+import { accentOf, assignItems, buildBook, buildWeekly, filterByYear, rangeNote, sourceYear, parseUnit, sortUnits, unitLabel, BOOK_RANGE, WEEKLY_RANGE, type CountPages } from "@/components/pdf/BookPDF";
 import { planMockPages, type MockExamOptions } from "@/components/pdf/MockExamPDF";
 import { countPdfPages, makeItems } from "./fixtures";
 
@@ -71,5 +71,57 @@ describe("책 PDF", () => {
     let last = 5 + 1 + 2 + q - 1; // 마지막 문제 쪽
     if ((last + 1) % 2 === 0) last++; // 정답이 오른쪽 쪽에서 시작하도록 빈 쪽
     expect(countPdfPages(buf)).toBe(last + 1);
+  });
+});
+
+describe("수록 학년도", () => {
+  const it_ = (source: string | null) => ({ question: { source } });
+  const all = [
+    "2023학년도 6월 평가원 모의평가 20번",
+    "2024학년도 수능 21번",
+    "2025학년도 9월 평가원 모의평가 22번",
+    "2027학년도 수능 23번",
+    "2022학년도 3월 고3 교육청 학력평가 24번",
+    "2023학년도 3월 고3 교육청 학력평가 24번",
+    "2024학년도 3월 고3 교육청 학력평가 24번",
+    "2026학년도 3월 고3 교육청 학력평가 24번",
+    "AI 생성 (Claude)",
+  ].map(it_);
+  it("학년도·3월 여부를 읽는다", () => {
+    expect(sourceYear("2024학년도 3월 고3 교육청 학력평가 20번")).toEqual({ year: 2024, march: true });
+    expect(sourceYear("2025학년도 수능 20번")).toEqual({ year: 2025, march: false });
+    expect(sourceYear("AI 생성")).toBeNull();
+  });
+  it("책 = 평가원 2025~2027 + 3월 2024~2026, 학년도 없는 연습문항은 남김", () => {
+    expect(filterByYear(all, BOOK_RANGE, true).map((x) => x.question.source)).toEqual([
+      "2025학년도 9월 평가원 모의평가 22번",
+      "2027학년도 수능 23번",
+      "2024학년도 3월 고3 교육청 학력평가 24번",
+      "2026학년도 3월 고3 교육청 학력평가 24번",
+      "AI 생성 (Claude)",
+    ]);
+  });
+  it("주간지 = 평가원 2023~2024 + 3월 2022~2023, 기출만", () => {
+    expect(filterByYear(all, WEEKLY_RANGE, false).map((x) => x.question.source)).toEqual([
+      "2023학년도 6월 평가원 모의평가 20번",
+      "2024학년도 수능 21번",
+      "2022학년도 3월 고3 교육청 학력평가 24번",
+      "2023학년도 3월 고3 교육청 학력평가 24번",
+    ]);
+    expect(rangeNote(WEEKLY_RANGE)).toBe("평가원 2023~2024학년도 + 3월 고3 학평 2022~2023학년도");
+  });
+});
+
+describe("주간지 PDF", () => {
+  it("표지 1쪽 + 문제(2쪽부터), 학생용은 정답 없음 / 선생님용은 오른쪽 쪽부터 해설", async () => {
+    const items = makeItems(7, 5, 14);
+    const unit = { title: "시즌1 3단원 대의파악·함축", items };
+    const student = countPdfPages(await renderToBuffer(buildWeekly({ unit, mode: "student", series: "Arcane", season: "SEASON 1" })));
+    const teacher = countPdfPages(await renderToBuffer(buildWeekly({ unit, mode: "teacher", series: "Arcane", season: "SEASON 1" })));
+    expect(student).toBeGreaterThanOrEqual(2);
+    // 문제가 끝난 뒤 정답은 홀수(오른쪽) 쪽에서 시작
+    const qEnd = student; // 마지막 문제 쪽
+    const answerStart = qEnd % 2 === 0 ? qEnd + 1 : qEnd + 2;
+    expect(teacher).toBeGreaterThanOrEqual(answerStart);
   });
 });

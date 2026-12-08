@@ -6,7 +6,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { pdf } from "@react-pdf/renderer";
-import { buildBook, sortUnits, unitLabel, type CountPages } from "./BookPDF";
+import {
+  buildBook,
+  buildWeekly,
+  filterByYear,
+  rangeNote,
+  sortUnits,
+  unitLabel,
+  BOOK_RANGE,
+  WEEKLY_RANGE,
+  type CountPages,
+  type YearRange,
+} from "./BookPDF";
 import type { MockExamItem } from "./MockExamPDF";
 
 interface ExamFull {
@@ -26,6 +37,9 @@ interface Prefs {
   season: string;
   band: string;
   notePages: number;
+  bookRange: YearRange;
+  weeklyRange: YearRange;
+  weeklyAnswers: boolean;
 }
 function loadPrefs(): Partial<Prefs> {
   try {
@@ -52,7 +66,11 @@ export default function BookBuilder() {
     season: prefs.season ?? "SEASON 1",
     band: prefs.band ?? "#8DD3EE",
     notePages: prefs.notePages ?? 2,
+    bookRange: prefs.bookRange ?? BOOK_RANGE,
+    weeklyRange: prefs.weeklyRange ?? WEEKLY_RANGE,
+    weeklyAnswers: prefs.weeklyAnswers ?? false,
   });
+  const [kind, setKind] = useState<"book" | "weekly">("book");
   const [busy, setBusy] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
 
@@ -79,7 +97,43 @@ export default function BookBuilder() {
 
   const sources = useMemo(() => [...new Set(exams.map((e) => e.source).filter((x): x is string => !!x))].sort(), [exams]);
   const units = useMemo(() => sortUnits(exams.filter((e) => e.source === source)), [exams, source]);
-  const chosen = units.filter((u) => !skip.has(u.id));
+  const range = kind === "book" ? opt.bookRange : opt.weeklyRange;
+  // 수록 학년도로 거른 문항(책은 학년도 없는 Prologue 연습문항도 남김, 주간지는 기출만)
+  const shown = useMemo(
+    () =>
+      units
+        .map((u) => ({ ...u, items: filterByYear(u.items, range, kind === "book") }))
+        .filter((u) => kind === "book" || u.items.length > 0),
+    [units, range, kind]
+  );
+  const chosen = shown.filter((u) => !skip.has(u.id));
+
+  function show(blob: Blob, name: string) {
+    setPreview({ url: URL.createObjectURL(blob), name: name.replace(/\s+/g, "_") });
+  }
+
+  async function makeWeekly(u: (typeof shown)[number], mode: "student" | "teacher") {
+    setBusy(`${u.id}-${mode}`);
+    try {
+      const doc = buildWeekly({
+        unit: { title: u.title, concept: u.instructions, items: u.items },
+        mode,
+        series: opt.series,
+        season: opt.season,
+        band: opt.band,
+        grade: u.grade ?? "",
+        rangeNote: rangeNote(opt.weeklyRange),
+        answersForStudent: opt.weeklyAnswers,
+      });
+      const blob = await pdf(doc).toBlob();
+      show(blob, `${opt.series || "교재"}_주간지_${unitLabel(u.title).tag}${mode === "teacher" ? "_선생님용" : "_학생용"}.pdf`);
+    } catch (err) {
+      console.error("주간지 PDF 오류:", err);
+      alert("주간지 PDF를 만드는 중 오류가 났습니다.");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function make(mode: "student" | "teacher") {
     setBusy(mode);
@@ -93,14 +147,13 @@ export default function BookBuilder() {
           band: opt.band,
           notePages: opt.notePages,
           grade: chosen[0]?.grade ?? "",
-          // 표지의 기출 범위 한 줄: Theme 시험지 설명(예: 평가원 2023~2027학년도 + 3월 고3 학평 …)
-          coverNote: chosen.find((u) => u.description && unitLabel(u.title).kind === "theme")?.description ?? "",
+          // 표지의 기출 범위 한 줄: 고른 수록 학년도
+          coverNote: rangeNote(opt.bookRange),
         },
         countPages
       );
       const blob = await pdf(doc).toBlob();
-      const name = `${opt.series || "교재"}_${opt.season}${mode === "teacher" ? "_선생님용" : "_학생용"}.pdf`.replace(/\s+/g, "_");
-      setPreview({ url: URL.createObjectURL(blob), name });
+      show(blob, `${opt.series || "교재"}_${opt.season}${mode === "teacher" ? "_선생님용" : "_학생용"}.pdf`);
     } catch (err) {
       console.error("책 PDF 오류:", err);
       alert("책 PDF를 만드는 중 오류가 났습니다.");
@@ -122,9 +175,48 @@ export default function BookBuilder() {
   const input = "px-2 py-1 border border-gray-300 rounded text-sm";
   if (loading) return <p className="text-gray-500 text-sm">시험지를 불러오는 중…</p>;
 
+  const rangeKey = kind === "book" ? "bookRange" : "weeklyRange";
+  const setRange = (part: "mock" | "march", i: 0 | 1, v: number) => {
+    const next: YearRange = { mock: [...range.mock], march: [...range.march] };
+    next[part][i] = v;
+    setOpt({ ...opt, [rangeKey]: next });
+  };
+  const yearBox = (part: "mock" | "march", i: 0 | 1) => (
+    <input
+      type="number"
+      className={`${input} w-20`}
+      value={range[part][i]}
+      onChange={(e) => setRange(part, i, Number(e.target.value))}
+      aria-label={`${part === "mock" ? "평가원" : "3월 학평"} ${i === 0 ? "시작" : "끝"} 학년도`}
+    />
+  );
+  const tab = (k: "book" | "weekly", text: string) => (
+    <button
+      onClick={() => { setKind(k); setSkip(new Set()); }}
+      className={`px-4 py-2 rounded-lg text-sm font-medium ${kind === k ? "bg-sky-600 text-white" : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"}`}
+    >
+      {text}
+    </button>
+  );
+
   return (
     <div className="space-y-5 max-w-3xl">
+      <div className="flex gap-2">
+        {tab("book", "책 한 권")}
+        {tab("weekly", "주간지(숙제)")}
+      </div>
       <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+        <div className="flex flex-wrap gap-3 items-center text-sm">
+          <span className="font-medium text-gray-700">수록 학년도</span>
+          <label className="flex items-center gap-1">평가원 {yearBox("mock", 0)} ~ {yearBox("mock", 1)}</label>
+          <label className="flex items-center gap-1">3월 학평 {yearBox("march", 0)} ~ {yearBox("march", 1)}</label>
+          {kind === "weekly" && (
+            <label className="flex items-center gap-1">
+              <input type="checkbox" checked={opt.weeklyAnswers} onChange={(e) => setOpt({ ...opt, weeklyAnswers: e.target.checked })} />
+              학생용에도 빠른 정답
+            </label>
+          )}
+        </div>
         <div className="flex flex-wrap gap-3 items-center text-sm">
           <label className="flex items-center gap-2">
             출처
@@ -149,19 +241,41 @@ export default function BookBuilder() {
             </select>
           </label>
         </div>
+        {kind === "weekly" ? (
+          <p className="text-xs text-gray-500">
+            Theme 하나가 주간지 한 부입니다. 1쪽 표지(이름·날짜·점수 칸) → 2쪽(왼쪽)부터 문제, 번호는 1번부터. 선생님용 끝에는 정답과 해설이 붙습니다.
+          </p>
+        ) : (
         <p className="text-xs text-gray-500">
           제목에 Prologue · N단원 · Epilogue 가 들어간 시험지를 그 순서로 묶습니다. 단원·소단원 간지와 정답은 오른쪽 쪽에서 시작하고,
           모자라면 빈 쪽을 넣습니다. 소단원은 시험지 안내사항에 <code>@소단원 3-1 제목 | 20,22</code>, 제목만 있는 빈 쪽은 <code>@공백 제목</code>,
           간지 없는 문제 묶음은 <code>@문항 4-2 제목 | *</code> 로 적습니다.
         </p>
+        )}
       </div>
 
       <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100">
-        {units.length === 0 ? (
-          <p className="p-4 text-sm text-gray-500">이 출처의 시험지가 없습니다.</p>
+        {shown.length === 0 ? (
+          <p className="p-4 text-sm text-gray-500">이 출처·학년도에 해당하는 시험지가 없습니다.</p>
         ) : (
-          units.map((u) => {
+          shown.map((u) => {
             const l = unitLabel(u.title);
+            if (kind === "weekly") {
+              const btn = "px-3 py-1 rounded text-xs font-medium text-white disabled:opacity-50";
+              return (
+                <div key={u.id} className="flex items-center gap-3 px-4 py-2 text-sm">
+                  <span className="w-24 font-semibold text-sky-700">{l.tag}</span>
+                  <span className="flex-1">{l.name}</span>
+                  <span className="text-gray-400">{u.items.length}문항</span>
+                  <button onClick={() => makeWeekly(u, "student")} disabled={!!busy} className={`${btn} bg-blue-600 hover:bg-blue-700`}>
+                    {busy === `${u.id}-student` ? "만드는 중…" : "학생용"}
+                  </button>
+                  <button onClick={() => makeWeekly(u, "teacher")} disabled={!!busy} className={`${btn} bg-orange-600 hover:bg-orange-700`}>
+                    {busy === `${u.id}-teacher` ? "만드는 중…" : "선생님용"}
+                  </button>
+                </div>
+              );
+            }
             return (
               <label key={u.id} className="flex items-center gap-3 px-4 py-2 text-sm">
                 <input
@@ -178,14 +292,14 @@ export default function BookBuilder() {
         )}
       </div>
 
-      <div className="flex gap-2">
+      {kind === "book" && <div className="flex gap-2">
         <button onClick={() => make("student")} disabled={!!busy || !chosen.length} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
           {busy === "student" ? "만드는 중… (쪽 수를 재느라 1~2분)" : "학생용 책"}
         </button>
         <button onClick={() => make("teacher")} disabled={!!busy || !chosen.length} className="px-4 py-2 bg-orange-600 text-white rounded-lg text-sm font-medium hover:bg-orange-700 disabled:opacity-50">
           {busy === "teacher" ? "만드는 중… (쪽 수를 재느라 1~2분)" : "선생님용 책(해설)"}
         </button>
-      </div>
+      </div>}
 
       {preview && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setPreview(null)}>

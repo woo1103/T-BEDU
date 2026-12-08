@@ -181,6 +181,37 @@ export function accentOf(hex: string): string {
   return "#" + [r1, g1, b1].map((v) => Math.round((v + l - c / 2) * 255).toString(16).padStart(2, "0")).join("");
 }
 
+// ── 수록 학년도(책 / 주간지 나누기) ──
+// 출처 "2025학년도 6월 평가원 모의평가 29번" / "2024학년도 3월 고3 교육청 학력평가 20번"
+export interface YearRange {
+  mock: [number, number]; // 평가원(6·9월 모평, 수능) 학년도
+  march: [number, number]; // 3월 학평 학년도(교육청은 시행연도 = 학년도 표기)
+}
+// 사용자 확정(2026-12-08): 책 = 평가원 2025~2027 + 3월 2024~2026, 주간지(숙제) = 평가원 2023~2024 + 3월 2022~2023
+export const BOOK_RANGE: YearRange = { mock: [2025, 2027], march: [2024, 2026] };
+export const WEEKLY_RANGE: YearRange = { mock: [2023, 2024], march: [2022, 2023] };
+
+export function sourceYear(source: string | null | undefined): { year: number; march: boolean } | null {
+  const m = (source ?? "").match(/(\d{4})\s*학년도/);
+  if (!m) return null;
+  return { year: parseInt(m[1], 10), march: /3월/.test(source ?? "") };
+}
+
+// keepUndated: 학년도가 없는 문항(예: Prologue 연습문항)을 남길지
+export function filterByYear<T extends { question: { source?: string | null } }>(items: T[], r: YearRange, keepUndated: boolean): T[] {
+  return items.filter((it) => {
+    const y = sourceYear(it.question.source);
+    if (!y) return keepUndated;
+    const [a, b] = y.march ? r.march : r.mock;
+    return y.year >= a && y.year <= b;
+  });
+}
+
+export function rangeNote(r: YearRange): string {
+  const span = ([a, b]: [number, number]) => (a === b ? `${a}` : `${a}~${b}`);
+  return `평가원 ${span(r.mock)}학년도 + 3월 고3 학평 ${span(r.march)}학년도`;
+}
+
 // ── 입력 ──
 export interface BookUnitInput {
   title: string;
@@ -508,6 +539,121 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
       <BlankPage />
       <Toc th={baseTh} rows={toc} pageNo={3} />
       <BlankPage />
+      {body}
+      {answer}
+    </Document>
+  );
+}
+
+// ── 주간지(숙제) ──
+// 단원(Theme) 하나 = 주간지 한 부. 1쪽(오른쪽) 표지 겸 확인란 → 2쪽(왼쪽)부터 문제(펼친 면) → 정답(선생님용은 해설, 학생용은 넣지 않음).
+// 필기 쪽·간지는 없고, 소단원은 머리 제목에만 쓴다. 번호는 부마다 1번부터.
+export interface WeeklyInput {
+  unit: BookUnitInput;
+  mode: "student" | "teacher";
+  series: string;
+  season: string;
+  brand?: string;
+  band?: string;
+  grade?: string;
+  rangeNote?: string; // 예: 평가원 2023~2024학년도 + 3월 고3 학평 2022~2023학년도
+  answersForStudent?: boolean; // 학생용에도 빠른 정답을 넣을지(기본: 안 넣음)
+}
+
+function WeeklyCover({ th, label, note, count, teacher }: { th: BandTheme; label: UnitLabel; note: string; count: number; teacher: boolean }) {
+  const field = (name: string) => (
+    <View key={name} style={{ flex: 1, flexDirection: "row", alignItems: "flex-end", marginRight: 14 }}>
+      <T style={{ fontSize: 10, color: "#555555", marginRight: 6 }}>{name}</T>
+      <View style={{ flex: 1, borderBottomWidth: 0.8, borderBottomColor: "#9A9A9A", height: 16 }} />
+    </View>
+  );
+  return (
+    <Page size="A4" style={s.bare}>
+      <View style={{ height: 330, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 50, overflow: "hidden" }}>
+        <View style={{ position: "absolute", top: -120, left: 330, width: 340, height: 340, borderRadius: 170, backgroundColor: "#FFFFFF", opacity: 0.15 }} />
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <LogoBadge th={th} size={42} />
+          <T style={{ marginLeft: 12, fontSize: 12, fontWeight: 700, letterSpacing: 2, color: "#FFFFFF" }}>{`${th.brand}  ·  ${th.series}`}</T>
+        </View>
+        <T style={{ marginTop: 70, fontSize: 10, letterSpacing: 6, color: "#FFFFFF" }}>WEEKLY HOMEWORK</T>
+        <T style={{ fontSize: 34, fontWeight: 700, color: "#FFFFFF", marginTop: 6 }}>{label.heading}</T>
+        {note ? <T style={{ marginTop: 10, fontSize: 9.5, color: "#FFFFFF" }}>{note}</T> : null}
+      </View>
+      <View style={{ paddingHorizontal: 54, paddingTop: 40 }}>
+        <View style={{ flexDirection: "row" }}>{["이름", "날짜", "점수"].map(field)}</View>
+        <T style={{ marginTop: 30, fontSize: 10.5, color: "#444444", lineHeight: 1.7 }}>
+          {`· 이번 주 수업에서 배운 ${label.name} 풀이법을 그대로 적용해 보세요.\n· 근거가 된 문장에 밑줄을 긋고, 틀린 문항은 왜 틀렸는지 한 줄로 적어 오세요.\n· 문항 수: ${count}문항`}
+        </T>
+        <View style={{ marginTop: 34, borderWidth: 0.8, borderColor: "#D0D0D0", borderRadius: 8, height: 150, padding: 12 }}>
+          <T style={{ fontSize: 9, letterSpacing: 3, color: "#9A9A9A" }}>{teacher ? "확인 · 코멘트 (선생님용)" : "확인 · 코멘트"}</T>
+        </View>
+      </View>
+      <BandFooter th={th} pageNo={1} />
+    </Page>
+  );
+}
+
+export function buildWeekly(input: WeeklyInput): BookDoc {
+  const brand = input.brand ?? "T&BEDU";
+  const band = input.band ?? "#8DD3EE";
+  const accent = accentOf(band);
+  const series = input.series.trim() || brand;
+  const label = unitLabel(input.unit.title);
+  const th: BandTheme = { band, accent, series, brand, heading: label.heading };
+  const teacher = input.mode === "teacher";
+
+  const blocks = parseUnit(input.unit.concept ?? "");
+  let sections = blocks.filter((b): b is Sectioned => b.kind === "divider" || b.kind === "questions");
+  if (!sections.length) sections = [{ kind: "questions", label: "", title: "", nums: [], catchAll: true }];
+  const groups = assignItems(input.unit.items, sections);
+
+  const body: ReactNode[] = [];
+  const allItems: MockExamItem[] = [];
+  let cur = 2; // 1쪽 표지(오른쪽) → 2쪽(왼쪽)부터 문제
+  let no = 0;
+  sections.forEach((sec, k) => {
+    const items = groups[k].map((it) => ({ ...it, orderNum: ++no }));
+    if (!items.length) return;
+    allItems.push(...items);
+    const secTitle = `${sec.label} ${sec.title}`.trim();
+    const sth: BandTheme = { ...th, sub: secTitle || undefined };
+    const opts: MockExamOptions = {
+      examName: input.unit.title,
+      period: "",
+      subject: "영어 영역",
+      grade: input.grade ?? "",
+      includeListening: false,
+      showSource: true,
+      hideCheckNotice: true,
+      theme: { color: accent, series, season: input.season, unitNo: "", unitTitle: label.name, brand, plainNumbers: true } satisfies BookTheme,
+      book: { th: sth, startPage: cur },
+    };
+    const pages = mockExamPages({ items, options: opts, mode: "student" });
+    pages.forEach((pg, i) => body.push(cloneElement(pg as ReactElement, { key: `w${k}_${i}` })));
+    cur += pages.length;
+  });
+
+  const withAnswers = teacher || !!input.answersForStudent;
+  let answer: ReactNode = null;
+  if (withAnswers && allItems.length) {
+    if (isLeftPage(cur)) {
+      body.push(<BlankPage key="wpad" />);
+      cur += 1;
+    }
+    const answerTitle = teacher ? "정답과 해설" : "빠른 정답";
+    answer = mockAnswerPage({
+      items: allItems,
+      offset: 0,
+      withExplanations: teacher,
+      title: answerTitle,
+      theme: { color: accent, series, season: input.season, unitNo: "", unitTitle: answerTitle, brand },
+      book: { th: { ...th, heading: `${label.heading}  ·  ${answerTitle}` }, firstPage: cur },
+    });
+  }
+
+  return (
+    <Document title={`${series} 주간지 ${label.tag}`}>
+      <WeeklyCover th={th} label={label} note={input.rangeNote ?? ""} count={allItems.length} teacher={teacher} />
       {body}
       {answer}
     </Document>
