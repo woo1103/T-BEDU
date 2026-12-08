@@ -22,6 +22,7 @@ import { BLANK_TOKEN, SERIF_METRICS, countLines, packColumns, textWidth } from "
 import { groupSetRuns, SET_HEAD, splitSetPassage } from "@/lib/question-sets";
 import ChartPDF, { chartPdfHeight } from "@/components/pdf/ChartPDF";
 import { examOfSource } from "@/lib/question-source";
+import { BandStrip, BandHeader, BandHeaderFlow, BandFooter, type BandTheme } from "@/components/pdf/BookChrome";
 
 // 브라우저에선 /fonts URL, 테스트(Node)에선 디스크 경로
 const FONT_BASE = typeof window === "undefined" ? `${process.cwd()}/public/fonts` : "/fonts";
@@ -70,6 +71,7 @@ export interface MockExamOptions {
   showSource?: boolean; // 문항마다 출처 표기(교재 양식)
   hideCheckNotice?: boolean; // 끝의 "확인 사항" 상자 빼기(교재 양식)
   theme?: BookTheme; // 교재(매거진형) 머리·번호 색. 없으면 모의고사 양식 그대로
+  book?: { th: BandTheme; startPage: number }; // 책(제본) 양식: 띠 머리 + 바깥쪽 쪽 번호. theme도 함께 준다(배치·번호 색)
 }
 
 export interface BookTheme {
@@ -79,6 +81,7 @@ export interface BookTheme {
   unitNo: string; // 예: 03
   unitTitle: string; // 예: 대의파악
   brand: string; // 예: T&BEDU
+  plainNumbers?: boolean; // 문항 번호를 "77." 로(책 양식). 기본은 두 자리 "07"
 }
 
 // 렌더 중인 교재 테마(문항 블록 render가 읽는다 — mockExamPages 안에서만 설정)
@@ -542,7 +545,7 @@ function questionBlock(
         {showHead && (
           <View style={s.qRow}>
             <T style={RENDER_THEME ? [s.qNum, { color: RENDER_THEME.color }] : s.qNum}>
-              {RENDER_THEME ? String(displayNo).padStart(2, "0") : `${displayNo}.`}
+              {RENDER_THEME && !RENDER_THEME.plainNumbers ? String(displayNo).padStart(2, "0") : `${displayNo}.`}
             </T>
             {stem ? (
               <T style={s.qText}>
@@ -861,7 +864,16 @@ export function mockExamPages({
       // Page에 wrap={false}를 주면 쪽 높이가 내용만큼 줄어든다(짧은 쪽은 가로로 뒤집힘) — 쪽은 항상 A4.
       // 대신 단 영역을 고정 높이 + wrap 끔으로 두어, 추정 오차가 있어도 다음 쪽으로 넘어가지 않는다(빈 쪽 방지)
       <Page key={`q${i}`} size="A4" style={s.page}>
-        {th ? <BookHeader th={th} /> : i === 0 ? <FirstHeader o={options} /> : <PageHeader o={options} pageNo={pageNo} />}
+        {options.book ? <BandStrip color={options.book.th.band} /> : null}
+        {options.book ? (
+          <BandHeader th={options.book.th} pageNo={options.book.startPage + i} first={i === 0} />
+        ) : th ? (
+          <BookHeader th={th} />
+        ) : i === 0 ? (
+          <FirstHeader o={options} />
+        ) : (
+          <PageHeader o={options} pageNo={pageNo} />
+        )}
         {pg.kind === "columns" ? (
           <View
             style={revealOverflow ? s.columns : [s.columnsFixed, { height: columnsAreaHeight(i, !!options.theme) }]}
@@ -877,7 +889,13 @@ export function mockExamPages({
           // 한 단을 넘는 블록: 페이지 전체 폭
           <View style={{ paddingTop: 10 }}>{pg.item.render(highlight, mode)}</View>
         )}
-        {th ? <BookFooter th={th} /> : <Footer pageNo={pageNo} total={total} />}
+        {options.book ? (
+          <BandFooter th={options.book.th} pageNo={options.book.startPage + i} />
+        ) : th ? (
+          <BookFooter th={th} />
+        ) : (
+          <Footer pageNo={pageNo} total={total} />
+        )}
       </Page>
     );
   });
@@ -892,17 +910,20 @@ export function mockAnswerPage({
   withExplanations,
   title = "정답",
   theme,
+  book,
 }: {
   items: MockExamItem[];
   offset: number;
   withExplanations: boolean;
   title?: string;
   theme?: BookTheme;
+  book?: { th: BandTheme; firstPage: number }; // 책 양식: 띠 머리 + 바깥쪽 쪽 번호
 }): ReactNode {
   const explained = withExplanations ? items.filter((it) => (it.question.explanation ?? "").trim()) : [];
   return (
     <Page key="answers" size="A4" style={s.page}>
-      {theme ? <BookHeader th={theme} /> : null}
+      {book ? <BandStrip color={book.th.band} /> : null}
+      {book ? <BandHeaderFlow th={book.th} firstPage={book.firstPage} /> : theme ? <BookHeader th={theme} /> : null}
       <T style={theme ? [s.answerTitle, { color: theme.color }] : s.answerTitle}>{title}</T>
       <View style={s.answerGrid}>
         {items
@@ -934,7 +955,7 @@ export function mockAnswerPage({
           })}
         </>
       )}
-      {theme ? <BookFooter th={theme} /> : null}
+      {book ? <BandFooter th={book.th} /> : theme ? <BookFooter th={theme} /> : null}
     </Page>
   );
 }

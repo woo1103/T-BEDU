@@ -174,12 +174,20 @@ export default function ExamsPage() {
         <p className="text-sm text-gray-500">
           총 {exams.length}개의 시험지{visible.length !== exams.length && ` · 조건에 맞는 ${visible.length}개`}
         </p>
-        <Link
-          href="/exams/new"
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
-        >
-          + 시험지 구성
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            href="/exams/book"
+            className="px-4 py-2 border border-sky-300 text-sky-700 rounded-lg text-sm font-medium hover:bg-sky-50"
+          >
+            책 한 권 만들기
+          </Link>
+          <Link
+            href="/exams/new"
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+          >
+            + 시험지 구성
+          </Link>
+        </div>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-3 flex flex-wrap gap-2 items-center">

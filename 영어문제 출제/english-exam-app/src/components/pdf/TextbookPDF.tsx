@@ -230,7 +230,7 @@ function SectionOpener({ sec, color, count }: { sec: BookSection; color: string;
   );
 }
 
-function ConceptBlocks({ text, color }: { text: string; color: string }) {
+export function ConceptBlocks({ text, color }: { text: string; color: string }) {
   const tint = lighten(color, 0.92); // 아주 옅은 포인트 색
   return (
     <>
