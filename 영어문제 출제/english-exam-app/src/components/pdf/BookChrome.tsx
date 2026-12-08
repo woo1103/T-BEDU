@@ -54,40 +54,33 @@ export function LogoBadge({ th, size = 42 }: { th: BandTheme; size?: number }) {
   );
 }
 
-// 머리 안쪽(높이 BOOK_HEADER_H 칸 안에 그림). first면 로고 + 제목 상자, 아니면 띠 위에 작은 머리글
-function HeaderInner({ th, pageNo, first }: { th: BandTheme; pageNo: number; first: boolean }) {
+// 머리 안쪽(높이 BOOK_HEADER_H 칸 안에 그림): 모든 쪽에 로고 + 제목 상자(사용자 요청 2026-12-08).
+// first는 예전 "띠 위 작은 머리글" 쪽과 구분하던 값 — 지금은 쓰지 않는다
+function HeaderInner({ th, pageNo }: { th: BandTheme; pageNo: number; first?: boolean }) {
   const left = isLeftPage(pageNo);
-  if (first) {
-    return (
-      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: BOOK_HEADER_H }}>
-        <View style={{ position: "absolute", top: -6, height: 34, left: left ? 50 : 0, right: left ? 0 : 50 }}>
-          <View
-            style={{
-              flex: 1,
-              borderWidth: 0.8,
-              borderColor: "#BDBDBD",
-              borderRadius: 9,
-              backgroundColor: "#FFFFFF",
-              flexDirection: "row",
-              alignItems: "center",
-              paddingHorizontal: 14,
-              justifyContent: left ? "flex-start" : "flex-end",
-            }}
-          >
-            <T style={{ fontSize: 13, fontWeight: 700 }}>{th.heading}</T>
-            {th.sub ? <T style={{ fontSize: 10, color: "#666666", marginLeft: 10 }}>{th.sub}</T> : null}
-          </View>
-        </View>
-        <View style={{ position: "absolute", top: -26, ...(left ? { left: 0 } : { right: 0 }) }}>
-          <LogoBadge th={th} />
+  return (
+    <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: BOOK_HEADER_H }}>
+      <View style={{ position: "absolute", top: -6, height: 34, left: left ? 50 : 0, right: left ? 0 : 50 }}>
+        <View
+          style={{
+            flex: 1,
+            borderWidth: 0.8,
+            borderColor: "#BDBDBD",
+            borderRadius: 9,
+            backgroundColor: "#FFFFFF",
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 14,
+            justifyContent: left ? "flex-start" : "flex-end",
+          }}
+        >
+          <T style={{ fontSize: 13, fontWeight: 700 }}>{th.heading}</T>
+          {th.sub ? <T style={{ fontSize: 10, color: "#666666", marginLeft: 10 }}>{th.sub}</T> : null}
         </View>
       </View>
-    );
-  }
-  const label = th.sub ? `${th.heading}  ·  ${th.sub}` : th.heading;
-  return (
-    <View style={{ position: "absolute", top: -BOOK_PAD_TOP + 7, left: 0, right: 0 }}>
-      <T style={{ fontSize: 8.5, fontWeight: 700, color: "#FFFFFF", textAlign: left ? "left" : "right" }}>{label}</T>
+      <View style={{ position: "absolute", top: -26, ...(left ? { left: 0 } : { right: 0 }) }}>
+        <LogoBadge th={th} />
+      </View>
     </View>
   );
 }
@@ -101,7 +94,7 @@ export function BandHeader({ th, pageNo, first }: { th: BandTheme; pageNo: numbe
   );
 }
 
-// 넘쳐서 이어지는 쪽(쪽 번호를 그릴 때 아는 쪽)의 머리. firstPage 쪽에서만 제목 상자
+// 넘쳐서 이어지는 쪽(쪽 번호를 그릴 때 아는 쪽)의 머리
 export function BandHeaderFlow({ th, firstPage }: { th: BandTheme; firstPage: number }) {
   return (
     <View style={{ height: BOOK_HEADER_H }} fixed>

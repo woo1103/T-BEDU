@@ -386,6 +386,7 @@ function Choices({ choices, highlight }: { choices: Choice[]; highlight: boolean
 interface Block {
   key: string;
   height: number;
+  joinNext?: boolean; // 다음 블록과 붙여 그린다(장문 지문의 이어지는 문단). 배치 계산은 간격을 그대로 두므로 넘치지 않는다
   render: (highlight: boolean, mode: "student" | "teacher") => ReactNode;
 }
 
@@ -618,7 +619,7 @@ function fitBlocks(item: MockExamItem, displayNo: number, opts: { groupHead?: st
   if (cur.trim()) chunks.push(cur.trim());
   return [
     questionBlock({ ...item, question: { ...q, passage: chunks[0] } }, displayNo, { ...opts, part: "head" }),
-    ...chunks.slice(1).map((c, k) => setPassageBlock(`q${displayNo}p${k}`, null, c)),
+    ...chunks.slice(1).map((c, k) => setPassageBlock(`q${displayNo}p${k}`, null, c, { cont: true })),
     tail,
   ];
 }
@@ -642,7 +643,8 @@ const LISTENING_END = "이제 듣기 문제가 끝났습니다. 18번부터는 �
 const CHECK_NOTICE = "* 확인 사항\n답안지의 해당란에 필요한 내용을 정확히 기입(표기)했는지 확인하시오.";
 
 // 장문 세트 지문 한 문단: 첫 문단엔 "[41~42] 다음 글을 읽고, 물음에 답하시오." 머리
-function setPassageBlock(key: string, head: string | null, passage: string): Block {
+// cont: 앞 조각에서 이어지는 문장들(새 문단이 아니므로 들여쓰기 없음), joinBelow: 다음 조각이 이어지므로 아래 여백 없음
+function setPassageBlock(key: string, head: string | null, passage: string, o: { cont?: boolean; joinBelow?: boolean } = {}): Block {
   const { body, notes } = splitFootnotes(passage);
   const h =
     (head ? serifLines(head, 10.5, COL_W, { bold: true }) * 10.5 * 1.45 + 6 : 0) +
@@ -654,7 +656,10 @@ function setPassageBlock(key: string, head: string | null, passage: string): Blo
     render: () => (
       <View>
         {head && <Inline text={head} style={RENDER_THEME ? [s.groupHead, { color: RENDER_THEME.color }] : s.groupHead} />}
-        <Inline text={body} style={s.passage} />
+        <Inline
+          text={body}
+          style={o.cont || o.joinBelow ? [s.passage, o.cont ? { textIndent: 0 } : {}, o.joinBelow ? { marginBottom: 0 } : {}] : s.passage}
+        />
         {notes.map((n, i) => (
           <T key={i} style={s.footnote}>
             {n}
@@ -663,6 +668,36 @@ function setPassageBlock(key: string, head: string | null, passage: string): Blo
       </View>
     ),
   };
+}
+
+// 장문 세트 지문 → 단에 흘려 넣을 조각들.
+// 문단은 빈 줄이나 줄바꿈으로 나뉜다(기출 추출본은 (A), (B)… 가 한 줄씩). "* 단어: 뜻" 각주 줄은 앞 문단에 붙이고,
+// 한 단보다 긴 문단은 문장 단위로 잘라 다음 단으로 이어지게 한다 — 지문이 쪽 전체 폭으로 나가 문항이 다음 쪽으로 밀리지 않게
+function setParagraphs(passage: string): { text: string; cont: boolean; joinBelow: boolean }[] {
+  const lines = splitSetPassage(passage).flatMap((p) => p.split(/\n/)).map((l) => l.trim()).filter(Boolean);
+  const paras: string[] = [];
+  for (const l of lines) {
+    if (/^\*/.test(l) && paras.length) paras[paras.length - 1] += "\n" + l;
+    else paras.push(l);
+  }
+  // 한 단에 들어가는 문단은 쪼개지 않는다(쪼개면 같은 단 안에서 줄이 끊겨 보임). 머리 한 줄 몫만 뺀다
+  const limit = colHeightFor(0) - 30;
+  return paras.flatMap((para) => {
+    const { body, notes } = splitFootnotes(para);
+    if (passageHeight(body) * HEIGHT_PAD <= limit) return [{ text: para, cont: false, joinBelow: false }];
+    const chunks: string[] = [];
+    let cur = "";
+    for (const sentence of body.match(/[^.!?]+[.!?]+["'”’)\]]*\s*|[^.!?]+$/g) ?? [body]) {
+      if (cur && passageHeight(cur + sentence) * HEIGHT_PAD > limit) {
+        chunks.push(cur.trim());
+        cur = "";
+      }
+      cur += sentence;
+    }
+    if (cur.trim()) chunks.push(cur.trim());
+    if (notes.length) chunks[chunks.length - 1] += "\n" + notes.join("\n");
+    return chunks.map((text, i) => ({ text, cont: i > 0, joinBelow: i < chunks.length - 1 }));
+  });
 }
 
 // 장문 세트는 지문 머리 + 문항들, 나머지는 연속 문항의 발문이 같으면 [n~m] 묶음 머리로 한 번만 쓴다
@@ -691,8 +726,10 @@ function buildBlocks(rawItems: MockExamItem[], offset: number, options: MockExam
     const first = run.items[0].orderNum + offset;
     const last = run.items[run.items.length - 1].orderNum + offset;
     // 문단마다 블록 하나 → 단에 차례로 흘려 넣는다(43~45번 (A)~(D)처럼)
-    splitSetPassage(run.items[0].question.passage).forEach((para, k) => {
-      blocks.push(setPassageBlock(`set${first}-${k}`, k === 0 ? `[${first}~${last}] ${SET_HEAD}` : null, para));
+    const paras = setParagraphs(run.items[0].question.passage);
+    paras.forEach((para, k) => {
+      const b = setPassageBlock(`set${first}-${k}`, k === 0 ? `[${first}~${last}] ${SET_HEAD}` : null, para.text, para);
+      blocks.push(k < paras.length - 1 ? { ...b, joinNext: true } : b);
     });
     for (const it of run.items) {
       blocks.push(...fitBlocks({ ...it, question: { ...it.question, passage: "" } }, it.orderNum + offset, {}));
@@ -851,7 +888,7 @@ export function mockExamPages({
   const column = (list: Block[]) => (
     <View style={s.column}>
       {list.map((b, k) => (
-        <View key={b.key} style={{ marginBottom: k < list.length - 1 ? ITEM_GAP : 0 }}>
+        <View key={b.key} style={{ marginBottom: k < list.length - 1 ? (b.joinNext ? 0 : ITEM_GAP) : 0 }}>
           {b.render(highlight, mode)}
         </View>
       ))}

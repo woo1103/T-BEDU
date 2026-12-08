@@ -15,6 +15,7 @@ interface ExamFull {
   source: string | null;
   grade: string | null;
   instructions: string | null;
+  description: string | null;
   items: MockExamItem[];
 }
 
@@ -92,6 +93,8 @@ export default function BookBuilder() {
           band: opt.band,
           notePages: opt.notePages,
           grade: chosen[0]?.grade ?? "",
+          // 표지의 기출 범위 한 줄: Theme 시험지 설명(예: 평가원 2023~2027학년도 + 3월 고3 학평 …)
+          coverNote: chosen.find((u) => u.description && unitLabel(u.title).kind === "theme")?.description ?? "",
         },
         countPages
       );

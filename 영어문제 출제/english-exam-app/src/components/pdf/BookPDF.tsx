@@ -196,6 +196,7 @@ export interface BookInput {
   band?: string; // 띠 색
   notePages?: number; // 소단원 간지 다음 필기 공백 쪽 수
   grade?: string;
+  coverNote?: string; // 표지에 넣을 기출 범위 한 줄(예: 평가원 2023~2027학년도 + 3월 학평)
 }
 export type BookDoc = ReactElement<DocumentProps>;
 export type CountPages = (doc: BookDoc) => Promise<number>;
@@ -210,23 +211,68 @@ function BlankPage() {
   return <Page size="A4" style={s.bare} />;
 }
 
-function Cover({ th, season, title }: { th: BandTheme; season: string; title: string }) {
+// 표지: 띠 색 큰 면 + 장식 원 + 교재 이름 / 아래 흰 면에 단원 목록 + 기출 범위 + 학생용·선생님용
+function Cover({
+  th,
+  season,
+  teacher,
+  units,
+  note,
+}: {
+  th: BandTheme;
+  season: string;
+  teacher: boolean;
+  units: UnitLabel[];
+  note: string;
+}) {
+  const circle = (size: number, top: number, left: number, opacity: number) => (
+    <View style={{ position: "absolute", top, left, width: size, height: size, borderRadius: size / 2, backgroundColor: "#FFFFFF", opacity }} />
+  );
+  const half = Math.ceil(units.length / 2);
   return (
     <Page size="A4" style={s.bare}>
-      <View style={{ height: 470, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 56 }}>
+      <View style={{ height: 500, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 50, overflow: "hidden" }}>
+        {circle(420, -140, 300, 0.16)}
+        {circle(220, 300, 380, 0.12)}
+        {circle(90, 210, 300, 0.18)}
+        {circle(36, 120, 470, 0.35)}
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <LogoBadge th={th} size={46} />
           <T style={{ marginLeft: 12, fontSize: 13, fontWeight: 700, letterSpacing: 2, color: "#FFFFFF" }}>{th.brand}</T>
+          <View style={{ marginLeft: "auto", borderWidth: 1.2, borderColor: "#FFFFFF", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 }}>
+            <T style={{ fontSize: 9.5, letterSpacing: 3, color: "#FFFFFF", fontWeight: 700 }}>{season}</T>
+          </View>
         </View>
-        <T style={{ marginTop: 110, fontSize: 10, letterSpacing: 5, color: "#FFFFFF" }}>ENGLISH READING</T>
-        <T style={{ fontSize: 64, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.1, marginTop: 6 }}>{th.series}</T>
-        <View style={{ width: 70, height: 4, backgroundColor: "#FFFFFF", marginTop: 16 }} />
-        <T style={{ marginTop: 14, fontSize: 14, letterSpacing: 4, color: "#FFFFFF", fontWeight: 700 }}>{season}</T>
+        <T style={{ marginTop: 120, fontSize: 10, letterSpacing: 6, color: "#FFFFFF" }}>ENGLISH READING · 수능 영어 독해</T>
+        <T style={{ fontSize: 72, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.15, marginTop: 4 }}>{th.series}</T>
+        <View style={{ width: 80, height: 5, backgroundColor: "#FFFFFF", marginTop: 14 }} />
+        <T style={{ marginTop: 16, fontSize: 13, color: "#FFFFFF", fontWeight: 700, lineHeight: 1.5 }}>유형별 기출로 완성하는 글 읽기</T>
+        {note ? <T style={{ marginTop: 4, fontSize: 9.5, color: "#FFFFFF", lineHeight: 1.5 }}>{note}</T> : null}
       </View>
-      <View style={{ paddingHorizontal: 54, paddingTop: 40 }}>
-        <T style={{ fontSize: 13, color: th.accent, fontWeight: 700 }}>{title}</T>
+      <View style={{ paddingHorizontal: 54, paddingTop: 30 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
+          <T style={{ fontSize: 9, letterSpacing: 4, color: th.accent, fontWeight: 700 }}>CONTENTS</T>
+          <View style={{ flex: 1, height: 0.8, backgroundColor: "#D8D8D8", marginLeft: 10 }} />
+        </View>
+        <View style={{ flexDirection: "row" }}>
+          {[units.slice(0, half), units.slice(half)].map((col, ci) => (
+            <View key={ci} style={{ flex: 1, paddingRight: ci === 0 ? 14 : 0 }}>
+              {col.map((u, i) => (
+                <View key={i} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 4.5, borderBottomWidth: 0.5, borderBottomColor: "#EAEAEA" }}>
+                  <T style={{ width: 66, fontSize: 9.5, fontWeight: 700, color: th.accent }}>{u.tag}</T>
+                  <T style={{ flex: 1, fontSize: 10 }}>{u.name}</T>
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
       </View>
-      <T style={{ position: "absolute", bottom: 44, left: 54, right: 54, fontSize: 9, color: "#8A8A8A", letterSpacing: 2 }}>{th.brand}</T>
+      <View style={{ position: "absolute", bottom: 40, left: 54, right: 54, flexDirection: "row", alignItems: "center" }}>
+        <View style={{ backgroundColor: teacher ? th.accent : th.band, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4 }}>
+          <T style={{ fontSize: 9.5, color: "#FFFFFF", fontWeight: 700 }}>{teacher ? "선생님용 · 정답과 해설" : "학생용"}</T>
+        </View>
+        <T style={{ marginLeft: "auto", fontSize: 9, color: "#8A8A8A", letterSpacing: 2 }}>{th.brand}</T>
+      </View>
     </Page>
   );
 }
@@ -324,12 +370,12 @@ function NotePage({ th, pageNo, title }: { th: BandTheme; pageNo: number; title?
       <BandStrip color={th.band} />
       <BandHeader th={th} pageNo={pageNo} first={false} />
       {title ? (
-        <View style={{ flexDirection: "row", alignItems: "center", marginTop: -14 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
           <View style={{ width: 5, height: 22, backgroundColor: th.band, marginRight: 10 }} />
           <T style={{ fontSize: 17, fontWeight: 700 }}>{title}</T>
         </View>
       ) : (
-        <T style={{ fontSize: 9, letterSpacing: 4, color: "#B0B0B0", marginTop: -14, textAlign: isLeftPage(pageNo) ? "left" : "right" }}>NOTE</T>
+        <T style={{ fontSize: 9, letterSpacing: 4, color: "#B0B0B0", marginTop: 4, textAlign: isLeftPage(pageNo) ? "left" : "right" }}>NOTE</T>
       )}
       <BandFooter th={th} pageNo={pageNo} />
     </Page>
@@ -456,7 +502,7 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
   const title = `${series} ${input.season}`.trim();
   return (
     <Document title={title}>
-      <Cover th={baseTh} season={input.season} title={teacher ? "선생님용 · 정답과 해설" : ""} />
+      <Cover th={baseTh} season={input.season} teacher={teacher} units={units.map((u) => unitLabel(u.title))} note={input.coverNote ?? ""} />
       <BlankPage />
       <Toc th={baseTh} rows={toc} pageNo={3} />
       <BlankPage />
