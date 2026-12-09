@@ -16,7 +16,7 @@
  */
 
 import { cloneElement, type ReactElement, type ReactNode } from "react";
-import { Document, Page, Text, View, StyleSheet, type DocumentProps } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet, Svg, Defs, LinearGradient, Stop, Rect, type DocumentProps } from "@react-pdf/renderer";
 import type { ComponentProps } from "react";
 import {
   mockExamPages,
@@ -247,6 +247,22 @@ function BlankPage() {
   return <Page size="A4" style={s.bare} />;
 }
 
+// 시리즈별 표지 설정 — 아래 흰 면의 소개 두 줄, 기본 띠 색, 표지 그러데이션 끝 색
+// 색 흐름: LOG IN 민트 → Arcane 하늘 → Authentic 보라(몽환) → Destiny 밤하늘
+export interface CoverPreset { title: string; desc: string; band: string; to?: string }
+export function coverPreset(series: string): CoverPreset {
+  const key = series.trim().toLowerCase().replace(/[\s-]/g, "");
+  if (key.startsWith("core"))
+    return { title: "평가원 6·9월 모의평가 분석", desc: "출제 경향부터 문항별 핵심 근거, 수능 대비 포인트까지", band: "#7D8CA3", to: "#46536A" };
+  if (key.startsWith("login"))
+    return { title: "기초 영어 독해 · 문장 구조부터", desc: "문장의 뼈대를 읽는 법부터 고1·고2 기출 적용까지 한 권으로", band: "#6FCFB4", to: "#86CFE6" };
+  if (key.startsWith("auth"))
+    return { title: "수능 영어 독해 · 고난도 유형 완성", desc: "함축·빈칸·순서·삽입, 고난도 기출을 근거로 끝까지 푸는 법", band: "#A898E8", to: "#6B58C4" };
+  if (key.startsWith("dest"))
+    return { title: "수능 영어 독해 · 실전 완성", desc: "모든 유형을 하나로 잇는 실전 모의고사로 마무리하는 한 권", band: "#4B3F98", to: "#1A2150" };
+  return { title: "수능 영어 독해 · 유형별 기출 완성", desc: "글 읽기의 틀부터 유형별 풀이, 실전 적용까지 한 권으로", band: "#8DD3EE" };
+}
+
 // 표지(단면 인쇄, 표지만): 띠 색 큰 면 + 장식 원 + 교재 이름·기출 범위 / 아래 흰 띠에 학생용·선생님용. 목차는 다음 쪽(왼쪽)
 function Cover({ th, season, teacher, copy }: { th: BandTheme; season: string; teacher: boolean; copy: string }) {
   const circle = (size: number, top: number, left: number, opacity: number) => (
@@ -255,6 +271,17 @@ function Cover({ th, season, teacher, copy }: { th: BandTheme; season: string; t
   return (
     <Page size="A4" style={s.bare}>
       <View style={{ height: 660, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 50, overflow: "hidden" }}>
+        {coverPreset(th.series).to ? (
+          <Svg style={{ position: "absolute", top: 0, left: 0 }} width={596} height={660}>
+            <Defs>
+              <LinearGradient id="coverGrad" x1="0" y1="0" x2="0.35" y2="1">
+                <Stop offset="0" stopColor={th.band} />
+                <Stop offset="1" stopColor={coverPreset(th.series).to!} />
+              </LinearGradient>
+            </Defs>
+            <Rect x={0} y={0} width={596} height={660} fill="url(#coverGrad)" />
+          </Svg>
+        ) : null}
         {circle(300, 520, -120, 0.1)}
         {circle(60, 600, 250, 0.16)}
         <View style={{ position: "absolute", top: 70, left: 236 }}>
@@ -277,8 +304,8 @@ function Cover({ th, season, teacher, copy }: { th: BandTheme; season: string; t
         </View>
       </View>
       <View style={{ paddingHorizontal: 54, paddingTop: 26 }}>
-        <T style={{ fontSize: 14, fontWeight: 700, color: "#1A1A1A" }}>수능 영어 독해 · 유형별 기출 완성</T>
-        <T style={{ marginTop: 6, fontSize: 10, color: "#6A6A6A", lineHeight: 1.6 }}>글 읽기의 틀부터 유형별 풀이, 실전 적용까지 한 권으로</T>
+        <T style={{ fontSize: 14, fontWeight: 700, color: "#1A1A1A" }}>{coverPreset(th.series).title}</T>
+        <T style={{ marginTop: 6, fontSize: 10, color: "#6A6A6A", lineHeight: 1.6 }}>{coverPreset(th.series).desc}</T>
       </View>
       <View style={{ position: "absolute", bottom: 40, left: 54, right: 54, flexDirection: "row", alignItems: "center" }}>
         <View style={{ backgroundColor: teacher ? th.accent : th.band, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4 }}>
@@ -445,10 +472,10 @@ function ConceptFlow({ th, text, firstPage }: { th: BandTheme; text: string; fir
 // ── 책 만들기 ──
 export async function buildBook(input: BookInput, countPages: CountPages): Promise<BookDoc> {
   const brand = input.brand ?? "T&BEDU";
-  const band = input.band ?? "#8DD3EE";
+  const series = input.series.trim() || brand;
+  const band = input.band ?? coverPreset(series).band;
   const accent = accentOf(band);
   const notePages = input.notePages ?? 2;
-  const series = input.series.trim() || brand;
   const baseTh: BandTheme = { band, accent, series, brand, heading: "" };
   const measure = (page: ReactElement) => countPages(<Document>{page}</Document>);
 

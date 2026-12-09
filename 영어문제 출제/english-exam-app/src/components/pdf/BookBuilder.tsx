@@ -11,6 +11,7 @@ import {
   buildWeekly,
   filterByYear,
   DEFAULT_COVER_COPY,
+  coverPreset,
   sortUnits,
   unitLabel,
   BOOK_RANGE,
@@ -229,7 +230,12 @@ export default function BookBuilder() {
               ))}
             </select>
           </label>
-          <input className={`${input} w-32`} value={opt.series} onChange={(e) => setOpt({ ...opt, series: e.target.value })} placeholder="교재 이름" aria-label="교재 이름" />
+          <input className={`${input} w-32`} value={opt.series} onChange={(e) => {
+              // 띠 색을 따로 바꾸지 않았으면 시리즈 기본 색으로 따라간다(LOG IN 민트 · Arcane 하늘 · Authentic 보라 · Destiny 밤하늘)
+              const v = e.target.value;
+              const keep = opt.band.toLowerCase() !== coverPreset(opt.series).band.toLowerCase();
+              setOpt({ ...opt, series: v, band: keep ? opt.band : coverPreset(v).band });
+            }} placeholder="교재 이름" aria-label="교재 이름" />
           <input className={`${input} w-28`} value={opt.season} onChange={(e) => setOpt({ ...opt, season: e.target.value })} placeholder="SEASON 1" aria-label="시즌 표기" />
           <label className="flex items-center gap-1">
             띠 색
