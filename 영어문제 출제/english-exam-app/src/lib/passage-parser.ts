@@ -242,6 +242,18 @@ function parseInsertion(passage: string): InsertionParsed | DefaultParsed {
 
   // 본문을 ①②③④⑤ 마커로 분리
   const bodyParts = splitByCircleMarkers(body);
+  // 기출 지문은 "( ① )"처럼 괄호까지 글자로 들어 있다 → 마커 앞뒤 조각에 남은 "(" ")"를 떼어
+  // 화면마다 괄호를 한 겹만 그리게 한다
+  for (let i = 0; i < bodyParts.length; i++) {
+    if (!bodyParts[i].marker) continue;
+    const prev = bodyParts[i - 1];
+    const next = bodyParts[i + 1];
+    if (prev && !prev.marker && /\(\s*$/.test(prev.text) && next && !next.marker && /^\s*\)/.test(next.text)) {
+      prev.text = prev.text.replace(/\s*\(\s*$/, "");
+      next.text = next.text.replace(/^\s*\)\s*/, "");
+    }
+  }
+  for (let i = bodyParts.length - 1; i >= 0; i--) if (!bodyParts[i].marker && !bodyParts[i].text) bodyParts.splice(i, 1);
 
   // 문장삽입 본문에는 반드시 ⑤ 마커(마지막 위치)가 있어야 함.
   // 원본 데이터가 ①~④까지만 있을 경우 맨 끝에 ⑤를 보강한다.

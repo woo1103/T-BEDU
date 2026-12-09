@@ -449,7 +449,12 @@ function questionBlock(
       );
       break;
     case "insertion": {
-      const bodyText = parsed.bodyParts.map((p) => (p.marker ? ` (${p.marker.replace(/[()\s]/g, "")}) ` : p.text)).join("");
+      // 지문 속 "( ① )" 괄호는 파서가 떼어 두므로 여기서 한 겹 "(①)"으로 그린다
+      const bodyText = parsed.bodyParts
+        .map((p) => (p.marker ? ` (${p.marker}) ` : p.text))
+        .join("")
+        .replace(/[ \t]{2,}/g, " ")
+        .trim();
       h += boxHeight(parsed.givenSentence) + passageHeight(bodyText);
       content = (
         <>

@@ -128,9 +128,9 @@ function InsertionRenderer({
           {parsed.bodyParts.map((part, i) =>
             part.marker ? (
               <span key={i} className="font-bold mx-1">
-                {"( "}
+                {"("}
                 {part.marker}
-                {" )"}
+                {")"}
               </span>
             ) : (
               <span key={i}>{part.text}</span>

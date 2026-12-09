@@ -710,9 +710,9 @@ function InsertionQuestionPDF({
           {parsed.bodyParts.map((part, i) =>
             part.marker ? (
               <PText key={i} style={{ fontWeight: 700 }}>
-                {" "}
+                {" ("}
                 {part.marker}
-                {" "}
+                {") "}
               </PText>
             ) : (
               <PText key={i}>{part.text}</PText>
@@ -974,7 +974,7 @@ function QuestionHead({ item }: { item: ExamItemData }) {
               {parsed.bodyParts.map((part, i) =>
                 part.marker ? (
                   <PText key={i} style={{ fontWeight: 700 }}>
-                    {" "}{part.marker}{" "}
+                    {" ("}{part.marker}{") "}
                   </PText>
                 ) : (
                   <PText key={i}>{part.text}</PText>
@@ -1097,7 +1097,7 @@ function headHeight(item: ExamItemData, parsed: ParsedPassage, width: number): n
     case "insertion":
       h += boxHeight(parsed.givenSentence, width, 1.5);
       h += boxHeight(
-        parsed.bodyParts.map((p) => (p.marker ? ` ${p.marker} ` : p.text)).join(""),
+        parsed.bodyParts.map((p) => (p.marker ? ` (${p.marker}) ` : p.text)).join(""),
         width
       );
       break;
