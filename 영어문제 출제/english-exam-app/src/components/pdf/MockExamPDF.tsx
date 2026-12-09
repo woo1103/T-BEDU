@@ -449,7 +449,7 @@ function questionBlock(
       );
       break;
     case "insertion": {
-      const bodyText = parsed.bodyParts.map((p) => (p.marker ? ` ( ${p.marker} ) ` : p.text)).join("");
+      const bodyText = parsed.bodyParts.map((p) => (p.marker ? ` (${p.marker.replace(/[()\s]/g, "")}) ` : p.text)).join("");
       h += boxHeight(parsed.givenSentence) + passageHeight(bodyText);
       content = (
         <>
