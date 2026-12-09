@@ -70,8 +70,11 @@ describe("책 PDF", () => {
     };
     const q = planMockPages(items, opts).length;
     // 3 간지 → 4·5 원리(필기) → 6 원리 한 쪽 더(문제편 간지를 오른쪽에 맞춤) → 7 문제편 간지 → 8쪽(왼쪽)부터 문제
-    const last = 3 + 1 + 2 + 1 + 1 + q - 1; // 마지막 문제 쪽 — 학생용은 정답이 없어서 여기서 끝
-    expect(countPdfPages(buf)).toBe(last);
+    const last = 3 + 1 + 2 + 1 + 1 + q - 1; // 마지막 문제 쪽 — 학생용은 정답이 없어서 문제는 여기서 끝
+    // 그 뒤 뒷표지는 짝수 쪽(책 뒷면)에: 마지막 문제 쪽이 짝수면 빈 쪽 하나를 끼운다
+    const total = last % 2 === 0 ? last + 2 : last + 1;
+    expect(countPdfPages(buf)).toBe(total);
+    expect(total % 2).toBe(0);
   });
 });
 

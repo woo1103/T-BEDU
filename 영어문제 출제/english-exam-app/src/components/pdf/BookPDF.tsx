@@ -317,6 +317,36 @@ function Cover({ th, season, teacher, copy }: { th: BandTheme; season: string; t
   );
 }
 
+// 뒷표지: 앞표지와 같은 띠·그러데이션·선화에서 글자만 뺀 쪽
+function BackCover({ th }: { th: BandTheme }) {
+  const to = coverPreset(th.series).to;
+  const circle = (size: number, top: number, left: number, opacity: number) => (
+    <View style={{ position: "absolute", top, left, width: size, height: size, borderRadius: size / 2, backgroundColor: "#FFFFFF", opacity }} />
+  );
+  return (
+    <Page size="A4" style={s.bare}>
+      <View style={{ height: 660, backgroundColor: th.band, overflow: "hidden" }}>
+        {to ? (
+          <Svg style={{ position: "absolute", top: 0, left: 0 }} width={596} height={660}>
+            <Defs>
+              <LinearGradient id="backGrad" x1="0" y1="0" x2="0.35" y2="1">
+                <Stop offset="0" stopColor={th.band} />
+                <Stop offset="1" stopColor={to} />
+              </LinearGradient>
+            </Defs>
+            <Rect x={0} y={0} width={596} height={660} fill="url(#backGrad)" />
+          </Svg>
+        ) : null}
+        {circle(300, 520, -120, 0.1)}
+        {circle(60, 600, 250, 0.16)}
+        <View style={{ position: "absolute", top: 70, left: 236 }}>
+          <CoverArt series={th.series} size={420} />
+        </View>
+      </View>
+    </Page>
+  );
+}
+
 export interface TocRow {
   level: 0 | 1;
   tag?: string;
@@ -602,6 +632,11 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
     });
   }
 
+  // 뒷표지는 맨 끝 짝수 쪽(책 뒷면)에 오도록, 필요하면 빈 쪽을 하나 넣는다
+  let last = cur + (answer ? await measure(<>{answer}</>) : 0);
+  const backPad = last % 2 === 1;
+  if (backPad) last += 1;
+
   const title = `${series} ${input.season}`.trim();
   return (
     <Document title={title}>
@@ -609,6 +644,8 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
       <Toc th={baseTh} rows={toc} pageNo={2} />
       {body}
       {answer}
+      {backPad ? <BlankPage /> : null}
+      <BackCover th={baseTh} />
     </Document>
   );
 }
