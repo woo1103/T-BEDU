@@ -286,9 +286,10 @@ function parseGrammar(passage: string): GrammarParsed | DefaultParsed {
   for (let i = 0; i < markers.length; i++) {
     const m = markers[i];
     // 마커 이전 일반 텍스트
+    // (공백만 있어도 버리지 않는다 — 버리면 "①is ②are"가 "isare"처럼 붙는다)
     if (m.idx > lastIdx) {
       const text = passage.substring(lastIdx, m.idx);
-      if (text.trim()) parts.push({ text });
+      if (text) parts.push({ text });
     }
 
     // 마커 다음 단어(밑줄 대상) 추출
@@ -304,14 +305,19 @@ function parseGrammar(passage: string): GrammarParsed | DefaultParsed {
 
     // 밑줄 단어: 마커 바로 뒤의 단어 또는 구 (공백/구두점 전까지)
     // 다양한 형식 지원: ①word, ① word, ①__word__, ① word rest of text
-    const wordMatch = segment.match(
-      /^\s*(?:__)?(\S+?)(?:__)?(?=[\s,.\-;:!?'")\]]|$)/
-    );
+    // 여러 단어 구는 ①[to be done] / ①__to be done__ / ①<u>to be done</u> 로 감싸면 통째로 밑줄.
+    // 감싸지 않으면 한 단어(well-known, it's 처럼 하이픈·아포스트로피가 든 단어는 통째로).
+    const wordMatch =
+      segment.match(/^\s*\[([^\]\n]+)\]/) ??
+      segment.match(/^\s*__([^_\n]+)__/) ??
+      segment.match(/^\s*<u>([^<\n]+)<\/u>/i) ??
+      segment.match(/^\s*([A-Za-z0-9]+(?:['’\-][A-Za-z0-9]+)*)/) ??
+      segment.match(/^\s*(\S+?)(?=[\s,.;:!?"”)\]]|$)/);
     if (wordMatch) {
-      const underlined = wordMatch[1];
+      const underlined = wordMatch[1].trim();
       const restText = segment.substring(wordMatch[0].length);
       parts.push({ text: "", underlined, marker: m.marker });
-      if (restText.trim()) parts.push({ text: restText });
+      if (restText) parts.push({ text: restText });
     } else {
       parts.push({ text: segment, marker: m.marker });
     }
@@ -322,7 +328,7 @@ function parseGrammar(passage: string): GrammarParsed | DefaultParsed {
   // 남은 텍스트
   if (lastIdx < passage.length) {
     const remaining = passage.substring(lastIdx);
-    if (remaining.trim()) parts.push({ text: remaining });
+    if (remaining) parts.push({ text: remaining });
   }
 
   return { type: "grammar", parts };

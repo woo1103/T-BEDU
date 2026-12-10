@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { normalizeMarkerChoices } from "@/lib/passage-parser";
+import { fixStatedAnswer } from "@/lib/answer-balance";
 
 const LABELS = ["①", "②", "③", "④", "⑤"];
 
@@ -95,7 +96,8 @@ export default function QuestionQuickEdit({
         question,
         choices: choices.map((c, i) => ({ label: LABELS[i] ?? `(${i + 1})`, text: c.text, isCorrect: c.isCorrect })),
         answer: writing ? answerText : LABELS[correct],
-        explanation,
+        // 정답을 바꿨는데 해설엔 옛 번호("정답 ③")가 남는 것을 막는다
+        explanation: writing ? explanation : (fixStatedAnswer(explanation, correct) ?? explanation),
         difficulty: q.difficulty,
         tags: q.tags ? JSON.parse(q.tags) : null,
         source: source.trim() || null,

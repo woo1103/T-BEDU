@@ -46,6 +46,33 @@ export function planBalance(positions: number[], movable: boolean[], slots = 5):
   return next;
 }
 
+// 선지 두 개를 맞바꾼 뒤, 해설·정답 글 속 번호(①~⑤)도 같이 맞바꾼다.
+// (안 하면 "정답은 ③" 해설이 바뀐 정답 ⑤와 어긋난다)
+export function swapLabelsInText(text: string | null | undefined, from: number, to: number): string | null | undefined {
+  if (!text || from === to) return text;
+  const a = LABELS[from];
+  const b = LABELS[to];
+  return text.replace(/[①②③④⑤]/g, (m) => (m === a ? b : m === b ? a : m));
+}
+
+// 해설에 적힌 정답 번호("정답 ③", "정답은 ③", "정답: ③", 맨 앞 "③")를 찾는다. 없으면 -1.
+export function statedAnswer(explanation: string | null | undefined): number {
+  if (!explanation) return -1;
+  const m = explanation.match(/정답\s*(?:은|는|:|：)?\s*(?:번호\s*)?([①②③④⑤])/) ?? explanation.match(/^\s*([①②③④⑤])\s*(?:번|이|가|\.|\s)/);
+  return m ? LABELS.indexOf(m[1]) : -1;
+}
+
+// 해설의 "정답 ③" 부분만 실제 정답 번호로 고친다(해설 속 다른 번호 언급은 그대로).
+export function fixStatedAnswer(explanation: string | null | undefined, correct: number): string | null | undefined {
+  if (!explanation || correct < 0 || correct >= LABELS.length) return explanation;
+  const stated = statedAnswer(explanation);
+  if (stated < 0 || stated === correct) return explanation;
+  const want = LABELS[correct];
+  const head = explanation.replace(/(정답\s*(?:은|는|:|：)?\s*(?:번호\s*)?)([①②③④⑤])/, (_m, pre) => `${pre}${want}`);
+  if (head !== explanation) return head;
+  return explanation.replace(/^(\s*)([①②③④⑤])/, (_m, sp) => `${sp}${want}`);
+}
+
 // 정답 위치를 from → to 로 옮긴다: 두 선지의 자리를 맞바꾼다(나머지 선지 순서는 유지).
 export function moveCorrect<T>(choices: T[], from: number, to: number): T[] {
   const out = choices.slice();

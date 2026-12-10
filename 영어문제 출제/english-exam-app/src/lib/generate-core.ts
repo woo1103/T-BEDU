@@ -12,6 +12,7 @@ import {
 } from "@/lib/question-validate";
 import { isWritingType, normalizeMarkerChoices } from "@/lib/passage-parser";
 import { judgeSolve } from "@/lib/verify";
+import { fixStatedAnswer } from "@/lib/answer-balance";
 
 export interface GenerateParams {
   examType: string;
@@ -149,6 +150,8 @@ async function checkGenerated(questionType: string, result: GeneratedQuestion): 
     console.error("문항 검수 실패(생성 결과는 사용):", e);
   }
   result.answer = CIRCLE[intended] ?? result.answer;
+  // 해설에 적힌 정답 번호가 실제 정답과 다르면(선지 정렬·모델 실수) 실제 정답으로 맞춘다
+  result.explanation = fixStatedAnswer(result.explanation, intended) ?? result.explanation;
   return { ok: true, verified };
 }
 

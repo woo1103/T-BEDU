@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { questionUsage } from "@/lib/usage-check";
+import { fixStatedAnswer } from "@/lib/answer-balance";
+
+// 정답 선지를 바꿔 저장해도 해설의 "정답 ③"이 옛 번호로 남지 않게 실제 정답 번호로 맞춘다
+function syncExplanation(body: { explanation?: string | null; choices?: { isCorrect?: boolean }[] }) {
+  const correct = Array.isArray(body.choices) ? body.choices.findIndex((c) => c?.isCorrect) : -1;
+  if (correct < 0) return body.explanation;
+  return fixStatedAnswer(body.explanation, correct);
+}
 
 export async function GET(
   _request: NextRequest,
@@ -47,7 +55,7 @@ export async function PUT(
       question: body.question,
       choices: JSON.stringify(body.choices),
       answer: body.answer,
-      explanation: body.explanation || null,
+      explanation: syncExplanation(body) || null,
       difficulty: body.difficulty,
       tags: body.tags ? JSON.stringify(body.tags) : null,
       source: body.source || null,

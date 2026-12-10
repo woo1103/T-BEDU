@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/api-auth";
 import { isWritingType, isMarkerOnlyChoices, normalizeMarkerChoices } from "@/lib/passage-parser";
 import { isMarkerMappedType } from "@/lib/question-validate";
-import { LABELS, distribution, isSkewed, moveCorrect, planBalance } from "@/lib/answer-balance";
+import { LABELS, distribution, isSkewed, moveCorrect, planBalance, swapLabelsInText } from "@/lib/answer-balance";
 
 // 시험지 정답 번호 분포(GET)와 고르게 섞기(POST).
 // 섞기는 다른 시험지·제출 기록에 영향이 없도록, 아직 배정 안 된 시험지에서 이 시험지에만 쓰이는 문항의
@@ -28,6 +28,7 @@ async function analyze(examId: string) {
               id: true,
               questionType: true,
               choices: true,
+              explanation: true,
               _count: { select: { examItems: true } },
             },
           },
@@ -38,7 +39,7 @@ async function analyze(examId: string) {
   if (!exam) return null;
   const assigned = exam.assessments.some((a) => a._count.assignments > 0);
 
-  const rows: { id: string; raw: Choice[]; pos: number; movable: boolean }[] = [];
+  const rows: { id: string; raw: Choice[]; pos: number; movable: boolean; explanation: string | null }[] = [];
   for (const { question: q } of exam.items) {
     if (isWritingType(q.questionType)) continue;
     let raw: Choice[];
@@ -57,7 +58,7 @@ async function analyze(examId: string) {
       raw.length === 5 &&
       !isMarkerMappedType(q.questionType) &&
       !isMarkerOnlyChoices(norm);
-    rows.push({ id: q.id, raw, pos, movable });
+    rows.push({ id: q.id, raw, pos, movable, explanation: q.explanation });
   }
   return { assigned, rows };
 }
@@ -97,7 +98,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       const moved = moveCorrect(r.raw, from, to).map((c, k) => ({ ...c, label: LABELS[k] }));
       return prisma.question.update({
         where: { id: r.id },
-        data: { choices: JSON.stringify(moved), answer: LABELS[to] },
+        // 해설 속 ①~⑤도 같이 맞바꿔 정답 번호가 어긋나지 않게
+        data: { choices: JSON.stringify(moved), answer: LABELS[to], explanation: swapLabelsInText(r.explanation, from, to) ?? null },
       });
     });
   if (updates.length > 0) await prisma.$transaction(updates);
