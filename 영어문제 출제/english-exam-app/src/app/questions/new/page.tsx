@@ -6,6 +6,7 @@ import { EXAM_TYPE_MAP, getQuestionTypes, DIFFICULTY_MAP, canGenerateWithAi, isS
 import { isMarkerMappedType } from "@/lib/question-validate";
 import { isMarkerOnlyChoices } from "@/lib/passage-parser";
 import { VARIATIONS } from "@/lib/variations";
+import { swapLabelsInText } from "@/lib/answer-balance";
 import { composeSource, SOURCE_KINDS, type SourceParts } from "@/lib/question-source";
 import type { Choice, ExamType, Difficulty, PassageMode } from "@/types";
 
@@ -365,9 +366,11 @@ export default function NewQuestionPage() {
         newChoices[targetCorrectIdx],
         newChoices[correctIdx],
       ];
-      // 라벨 재할당
+      // 라벨 재할당 + 해설·정답 속 두 번호도 맞바꿈(안 하면 해설이 옛 정답 번호를 가리킨다)
       return {
         ...q,
+        answer: CIRCLE_LABELS[targetCorrectIdx] ?? q.answer,
+        explanation: swapLabelsInText(q.explanation, correctIdx, targetCorrectIdx) ?? q.explanation,
         choices: newChoices.map((c, i) => ({
           ...c,
           label: CIRCLE_LABELS[i] || `(${i + 1})`,
