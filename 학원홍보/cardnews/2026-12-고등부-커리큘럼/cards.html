@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>T&BEDU 고등부 커리큘럼 카드뉴스</title>
+<style>
+  /* cards.html?subj=en&card=1 ~ 7 (영어), ?subj=math&card=1 ~ 7 (수학)
+     문구는 아래 <script> 의 DATA 안에서 고치면 됩니다. ○○○ 는 아직 정해지지 않은 자리입니다.
+     선생님 사진: DATA.<과목>.cover.photo 에 파일 경로(예: 'photo-en.jpg')를 넣으면 사진 자리에 들어갑니다. */
+  :root{--d1:#16306e;--d2:#2a5bd7;--ac:#2f6bff;--soft:#e8f0ff;--bg1:#d9e8ff;--bg2:#f5f9ff;--ink:#14213d;--dim:#5b6785;--line:rgba(60,110,220,.18)}
+  body.math{--d1:#0f4733;--d2:#1f8a5b;--ac:#1fa36a;--soft:#e4f5ec;--bg1:#d6f0e2;--bg2:#f4fbf7;--ink:#123326;--dim:#53705f;--line:rgba(30,140,90,.2)}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:1080px;height:1350px;overflow:hidden;position:relative;color:var(--ink);
+    font-family:'Noto Sans KR','Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;
+    background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 42%,#fff 100%)}
+  .glow{position:absolute;right:-140px;top:-140px;width:620px;height:620px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,255,255,0) 68%)}
+  .page{position:absolute;inset:0;padding:64px 72px 0;display:flex;flex-direction:column}
+
+  .top{display:flex;align-items:center;gap:12px;font-weight:800;font-size:26px;color:var(--d1)}
+  .top img{width:46px;height:46px}
+  .top .tag{margin-left:8px;font-size:21px;font-weight:800;color:var(--d2);background:rgba(255,255,255,.85);padding:6px 16px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--line)}
+  .top .pg{margin-left:auto;font-size:22px;font-weight:700;color:var(--d2);letter-spacing:2px}
+
+  .kicker{display:inline-block;align-self:flex-start;margin-top:56px;font-weight:800;font-size:27px;color:#fff;
+    padding:8px 24px;border-radius:999px;background:linear-gradient(90deg,var(--d2),var(--ac))}
+  h2{margin-top:22px;font-size:70px;font-weight:900;line-height:1.2;letter-spacing:-2.5px;color:var(--d1)}
+  h2 em{font-style:normal;color:var(--ac)}
+  .lead{margin-top:20px;font-size:31px;font-weight:500;line-height:1.55;color:var(--dim)}
+  .lead b{color:var(--ink);font-weight:800}
+  .panel{background:rgba(255,255,255,.94);border-radius:26px;box-shadow:0 12px 32px rgba(30,60,120,.12),inset 0 0 0 1.5px var(--line)}
+  .ico{width:84px;height:84px;border-radius:24px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--d2),var(--ac));color:#fff;box-shadow:0 8px 18px rgba(40,90,200,.25)}
+  .ico svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* 1. 표지 */
+  body.cover{background:linear-gradient(155deg,var(--d1) 0%,var(--d2) 58%,var(--ac) 100%)}
+  body.cover .glow{background:radial-gradient(circle,rgba(255,255,255,.28),rgba(255,255,255,0) 68%)}
+  .cover .top{color:#fff}.cover .top .tag{color:#fff;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+  .cover .top img,.cta .top img{background:#fff;border-radius:50%;padding:3px}
+  .cover .top .pg{color:rgba(255,255,255,.8)}
+  .cover .k{margin-top:70px;font-size:40px;font-weight:700;color:rgba(255,255,255,.88);letter-spacing:-1px}
+  .cover .t{margin-top:4px;font-size:150px;font-weight:900;line-height:1.02;letter-spacing:-6px;color:#fff}
+  .cover .wm{position:absolute;left:52px;bottom:-40px;font-size:230px;font-weight:900;letter-spacing:-8px;color:rgba(255,255,255,.07);line-height:1}
+  .photo{position:absolute;right:72px;bottom:72px;width:520px;height:660px;border-radius:30px;overflow:hidden;
+    border:10px solid #fff;box-shadow:0 26px 60px rgba(0,0,0,.3);background:linear-gradient(160deg,#dfe6f2,#aebbd3)}
+  body.math .photo{background:linear-gradient(160deg,#dcebe2,#a9c8b6)}
+  .photo .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:rgba(255,255,255,.95);font-size:28px;font-weight:700}
+  .photo .ph svg{width:160px;height:160px;opacity:.9}
+  .photo img{width:100%;height:100%;object-fit:cover}
+  .photo .nm{position:absolute;left:22px;bottom:22px;background:#fff;border-radius:18px;padding:14px 22px;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+  .photo .nm b{display:block;font-size:32px;font-weight:900;color:var(--d1)}
+  .photo .nm span{display:block;font-size:21px;font-weight:700;color:var(--dim);margin-top:2px}
+  .steps-mini{position:absolute;left:72px;top:700px;width:360px;display:flex;flex-direction:column;gap:0}
+  .steps-mini .s{display:flex;gap:20px;align-items:flex-start;position:relative;padding-bottom:40px}
+  .steps-mini .s:not(:last-child):before{content:'';position:absolute;left:21px;top:46px;bottom:4px;width:2px;background:rgba(255,255,255,.35)}
+  .steps-mini .s i{font-style:normal;width:44px;height:44px;border-radius:50%;flex-shrink:0;background:#fff;color:var(--d2);font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center}
+  .steps-mini .s b{display:block;font-size:33px;font-weight:800;color:#fff;line-height:1.2}
+  .steps-mini .s span{display:block;margin-top:4px;font-size:22px;font-weight:600;color:rgba(255,255,255,.75)}
+
+  /* 2. 철학 – 3단계 흐름 */
+  .flow{margin-top:54px;display:flex;flex-direction:column;gap:30px}
+  .flow .panel{display:flex;align-items:center;gap:34px;padding:44px 42px;position:relative}
+  .flow .n{width:96px;height:96px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    font-size:34px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--d2),var(--ac))}
+  .flow b{display:block;font-size:42px;font-weight:900;color:var(--d1)}
+  .flow span{display:block;margin-top:8px;font-size:29px;font-weight:500;color:var(--dim)}
+  .flow .panel:not(:last-child):after{content:'';position:absolute;left:84px;bottom:-30px;width:0;height:0;
+    border-left:12px solid transparent;border-right:12px solid transparent;border-top:14px solid var(--ac);z-index:2}
+
+  /* 3. 관리 – 아이콘 4칸 */
+  .grid4{margin-top:46px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .grid4 .panel{padding:42px 36px 40px;display:flex;flex-direction:column;gap:24px;min-height:340px}
+  .grid4 b{font-size:35px;font-weight:900;color:var(--d1);line-height:1.25}
+  .grid4 span{font-size:26px;font-weight:500;color:var(--dim);line-height:1.5}
+
+  /* 4. 로드맵 – 세로 타임라인 */
+  .tl{margin-top:48px;display:flex;flex-direction:column;gap:26px;position:relative}
+  .tl:before{content:'';position:absolute;left:43px;top:40px;bottom:40px;width:4px;border-radius:2px;background:linear-gradient(180deg,var(--d2),var(--ac))}
+  .tl .item{display:flex;gap:26px;align-items:center;position:relative}
+  .tl .dot{width:90px;height:90px;border-radius:50%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#fff;border:4px solid var(--ac);color:var(--d1);font-weight:900;font-size:30px;line-height:1;z-index:1;box-shadow:0 6px 16px rgba(30,60,120,.15)}
+  .tl .dot small{font-size:14px;font-weight:800;letter-spacing:1px;color:var(--ac);margin-bottom:4px}
+  .tl .panel{flex:1;padding:34px 34px;display:flex;align-items:center;gap:20px}
+  .tl .tx{flex:1}
+  .tl .tx b{display:block;font-size:37px;font-weight:900;color:var(--d1)}
+  .tl .tx span{display:block;margin-top:8px;font-size:25px;font-weight:500;color:var(--dim);line-height:1.45}
+  .tl.three .panel{padding:52px 36px}
+  .tl.three{gap:40px;margin-top:60px}
+  .chip{flex-shrink:0;font-size:24px;font-weight:800;color:var(--d2);background:var(--soft);padding:10px 20px;border-radius:999px;text-align:center;line-height:1.3}
+  .chip small{display:block;font-size:18px;font-weight:700;color:var(--dim)}
+
+  .tl .panel .th{width:82px;height:116px;border-radius:6px;object-fit:cover;flex-shrink:0;box-shadow:0 6px 14px rgba(20,40,90,.25)}
+  .tl.withthumb .panel{padding:20px 26px}
+  .strip{margin-top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .strip div{border-radius:20px;padding:20px 24px;color:#fff;background:linear-gradient(135deg,var(--d1),var(--d2))}
+  .strip b{display:block;font-size:32px;font-weight:900;letter-spacing:-.5px}
+  .strip span{display:block;margin-top:2px;font-size:21px;font-weight:600;opacity:.85}
+
+  /* 교재 라인업 */
+  .lineup{margin-top:36px;display:grid;grid-template-columns:repeat(3,244px);justify-content:space-between;gap:22px 0}
+  .bk img,.bk .soon{display:block;width:100%;aspect-ratio:2381/3367;border-radius:10px;object-fit:cover;box-shadow:0 14px 30px rgba(20,40,90,.28)}
+  .bk .soon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;
+    background:linear-gradient(160deg,#2b2350,#141634);border:2px dashed rgba(255,255,255,.35);box-shadow:0 14px 30px rgba(20,40,90,.2)}
+  .bk .soon small{font-size:18px;font-weight:800;letter-spacing:4px;opacity:.7}
+  .bk .soon b{font-family:Georgia,'Times New Roman',serif;font-size:40px;font-weight:700}
+  .bk .soon span{font-size:19px;font-weight:600;opacity:.7}
+  .bk .mock{width:100%;aspect-ratio:2381/3367;display:flex;flex-direction:column;gap:12px}
+  .bk .mock div{flex:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;box-shadow:0 12px 26px rgba(20,40,90,.25)}
+  .bk .mock div:first-child{background:linear-gradient(150deg,#ff8a3d,#e8452c)}
+  .bk .mock div:last-child{background:linear-gradient(150deg,#2b2350,#141634)}
+  .bk .mock small{font-size:17px;font-weight:700;opacity:.85}
+  .bk .mock b{font-family:Georgia,'Times New Roman',serif;font-size:34px;font-weight:700}
+  .bk .lb{margin-top:10px;text-align:center}
+  .bk .lb small{display:block;font-size:17px;font-weight:800;letter-spacing:1.5px;color:var(--ac)}
+  .bk .lb b{display:block;font-size:28px;font-weight:900;color:var(--d1)}
+  .dbook{position:absolute;right:80px;top:150px;width:200px;border-radius:8px;transform:rotate(5deg);box-shadow:0 18px 36px rgba(20,40,90,.3);z-index:1}
+
+  /* 5-영어. 숫자 + 단원 타일 */
+  .stats{margin-top:44px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .stats div{border-radius:22px;padding:22px 10px;text-align:center;color:#fff;background:linear-gradient(135deg,var(--d1),var(--d2))}
+  .stats b{display:block;font-size:56px;font-weight:900;letter-spacing:-1px;line-height:1.1}
+  .stats b small{font-size:28px;margin-left:2px}
+  .stats span{display:block;margin-top:4px;font-size:22px;font-weight:700;opacity:.85}
+  .tiles{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .tiles .panel{padding:27px 28px;display:flex;align-items:center;gap:20px}
+  .tiles i{font-style:normal;font-size:40px;font-weight:900;color:var(--ac);width:56px;letter-spacing:-1px}
+  .tiles b{display:block;font-size:30px;font-weight:900;color:var(--d1)}
+  .tiles span{display:block;font-size:21px;font-weight:600;color:var(--dim);margin-top:2px}
+
+  /* 5-수학. 주차 막대 */
+  .plans{margin-top:44px;display:flex;flex-direction:column;gap:24px}
+  .plans .panel{padding:32px 34px}
+  .plans .hd{display:flex;align-items:center;gap:16px}
+  .plans .hd .chip{font-size:24px}
+  .plans .hd b{font-size:30px;font-weight:800;color:var(--d1)}
+  .bar{margin-top:22px;display:flex;height:76px;border-radius:16px;overflow:hidden;gap:4px}
+  .bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:25px;font-weight:800;white-space:nowrap}
+  .bar div:nth-child(1){background:var(--d1)}.bar div:nth-child(2){background:var(--d2)}.bar div:nth-child(3){background:var(--ac)}
+  .bar div small{font-size:20px;font-weight:700;opacity:.8;margin-left:8px}
+  .wk{margin-top:10px;display:flex;justify-content:space-between;font-size:18px;font-weight:700;color:var(--dim)}
+
+  /* 6. 시간표 */
+  .tt{margin-top:44px;display:flex;flex-direction:column;gap:22px}
+  .tt .panel{display:flex;align-items:center;gap:28px;padding:40px 38px}
+  .tt .g{width:150px;flex-shrink:0;text-align:center;padding:14px 0;border-radius:18px;background:var(--soft);font-size:30px;font-weight:900;color:var(--d1)}
+  .tt .tx{flex:1}
+  .tt .tx b{display:block;font-size:34px;font-weight:900;color:var(--d1)}
+  .tt .tx span{display:block;margin-top:6px;font-size:26px;font-weight:600;color:var(--dim)}
+  .badge{flex-shrink:0;font-size:26px;font-weight:900;padding:12px 22px;border-radius:14px;color:var(--d2);background:var(--soft)}
+  .badge.hot{color:#fff;background:linear-gradient(90deg,var(--d2),var(--ac));box-shadow:0 8px 18px rgba(40,90,200,.28)}
+  .banner{margin-top:30px;border-radius:26px;padding:30px 38px;color:#fff;display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(110deg,var(--d1),var(--d2) 60%,var(--ac));box-shadow:0 14px 30px rgba(20,50,120,.25)}
+  .banner b{font-size:38px;font-weight:900;letter-spacing:-1px}
+  .banner span{font-size:26px;font-weight:700;opacity:.9}
+  .foot{margin-top:28px;font-size:24px;font-weight:600;color:var(--dim)}
+
+  /* 7. CTA */
+  body.cta{background:linear-gradient(155deg,var(--d1) 0%,var(--d2) 60%,var(--ac) 100%)}
+  body.cta .glow{background:radial-gradient(circle,rgba(255,255,255,.28),rgba(255,255,255,0) 68%)}
+  .cta .top{color:#fff}.cta .top .tag{color:#fff;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+  .cta .top .pg{color:rgba(255,255,255,.8)}
+  .cta h2{margin-top:150px;color:#fff;font-size:84px}
+  .cta h2 em{color:#bfe0ff}
+  body.math.cta h2 em{color:#b8f0d2}
+  .cta .lead{color:rgba(255,255,255,.85)}
+  .call{margin-top:56px;background:#fff;border-radius:30px;padding:40px 44px;box-shadow:0 22px 50px rgba(0,0,0,.25)}
+  .call small{display:block;font-size:26px;font-weight:800;color:var(--dim)}
+  .call b{display:block;margin-top:6px;font-size:86px;font-weight:900;letter-spacing:-1px;color:var(--d1)}
+  .info{margin-top:34px;display:flex;flex-direction:column;gap:16px}
+  .info div{display:flex;align-items:center;gap:20px;font-size:31px;font-weight:600;color:#fff}
+  .info div i{font-style:normal;font-size:24px;font-weight:900;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+  .info div.hot i{background:#fff;color:var(--d2)}
+  .info div.hot{font-weight:900}
+  .bigLogo{position:absolute;right:72px;bottom:64px;display:flex;align-items:center;gap:14px;font-size:30px;font-weight:900;color:#fff}
+  .bigLogo img{width:64px;height:64px;background:#fff;border-radius:50%;padding:4px}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="page" id="page"></div>
+<script>
+const PERSON = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-7 8.5-7s7.7 2.6 8.5 7z"/></svg>';
+const IC = {
+  test:'<svg viewBox="0 0 24 24"><path d="M9 3h6v3H9z"/><path d="M8 4.5H5v16h14v-16h-3"/><path d="M8.5 13l2.5 2.5 4.5-4.5"/></svg>',
+  note:'<svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8.5 12.5l3 3M11.5 12.5l-3 3"/><path d="M13.5 15h2.5"/></svg>',
+  chart:'<svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M6 17v-5M11 17V7M16 17v-8"/><path d="M5 8l5-4 4 3 5-4"/></svg>',
+  school:'<svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3.5 2.5 8.5 2.5 12 0v-5"/><path d="M22 9v6"/></svg>',
+  ask:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2"/><path d="M12 14h.01"/></svg>'
+};
+const PHONE = '0507-1338-0838';
+
+const DATA = {
+  en: {
+    tag:'고등부 영어', logo:'tnb-logo-blue.png', wm:'ENGLISH',
+    cover:{k:'수능까지 흔들리지 않는 독해', t:'T&B 영어', name:'○○○ 선생님', role:'고등부 영어', photo:'',
+      steps:[['0','LOG IN 1·2','기초 독해 · 구문 심화'],['1','Arcane','유형별 기출 완성'],['2','Authentic','고난도 유형 완성'],['3','Destiny','실전 완성']]},
+    phil:{k:'수업 철학', h:'감으로 푸는 영어에서<br><em>근거로 푸는 영어</em>로',
+      lead:'영어 1등급은 단어를 많이 아는 학생보다<br><b>문장을 정확하게 읽는 학생</b>이 가져갑니다.',
+      steps:[['구문 표시','S V O C M으로 문장의 뼈대부터 잡기'],['글의 틀 파악','통념·비교·사례, 글의 논리 흐름 읽기'],['유형별 전략','왜 이 답인지 근거를 찾아 고르기']]},
+    care:{k:'관리 시스템', h:'수업이 끝나도 이어지는<br><em>T&B Care System</em>',
+      items:[['test','매 수업<br>단어·구문 테스트','배운 내용을 그날 바로 확인합니다'],['note','교재·월례고사<br>오답 데이터 기록','틀린 문항을 쌓아 오답 유형 자료로 제공'],
+             ['chart','학생별<br>오답 리포트','기록된 오답으로 보완점을 학부모님께 공유'],['school','학교별<br>내신 대비','교과서·부교재·모의고사 범위 분석']]},
+    road:{k:'커리큘럼', h:'고등부 영어 <em>로드맵</em>',
+      items:[['SEASON','0','LOG IN 1·2','기초 독해 · 구문 심화, 고1·고2 학평 적용','학평 ~70점 초반','기초 다지기','s0-login'],
+             ['SEASON','1','Arcane','유형별 기출 완성 · 최근 5개년 평가원 기출','학평 75점~','겨울방학','s1-arcane'],
+             ['SEASON','2','Authentic','고난도 완성 · 함축·빈칸·순서·삽입','2등급 후반~1등급','시즌1 이후','s2-authentic'],
+             ['SEASON','3','Destiny','실전 적용 · 시험장 변수 대비','시즌1·2 이수 고3','수능 직전','s3-destiny']],
+      strip:[['Burning','시즌 중간 하프 모의고사'],['Beyond','매달 보는 월례고사'],['Core','고3 평가원 6·9월 분석']]},
+    lineup:{k:'교재 라인업', h:'T&B가 직접 만든<br><em>시즌별 영어 교재</em>',
+      books:[['s0-login','SEASON 0','LOG IN 1·2'],['s1-arcane','SEASON 1','Arcane'],['s2-authentic','SEASON 2','Authentic'],
+             ['s3-destiny','SEASON 3','Destiny'],['core','평가원 분석','Core'],['mock','MOCK TEST','모의고사']]},
+    detail:{k:'시즌 1 상세', h:'Arcane<br>수능 기출 <em>8단원</em>', book:'s1-arcane',
+      stats:[['20','회분','평가원 15 + 3월 학평 5'],['8','단원','유형별로 다시 묶음'],['5','개년','2023~2027학년도']],
+      units:[['01','목적·심경','18·19번'],['02','장문 세트','43~45번'],['03','대의 파악','20·22~24번'],['04','어법·어휘','29·30번'],
+             ['05','장문 제목·어휘','41·42번'],['06','무관 문장·요약','35·40번'],['07','빈칸 추론','31~34번'],['08','순서·삽입','36~39번']]},
+    time:[['예비고1','시즌0 LOG IN 1·2','○요일 ○○:○○ ~ ○○:○○','수업 진행 중'],
+          ['예비고2','시즌1 Arcane','○요일 ○○:○○ ~ ○○:○○','12/21 개강'],
+          ['예비고3','Arcane → Authentic','○요일 ○○:○○ ~ ○○:○○','12/21 개강']],
+  },
+  math: {
+    tag:'고등부 수학', logo:'tnb-logo-green.png', wm:'MATH',
+    cover:{k:'개념이 연결되는 순간', t:'T&B 수학', name:'○○○ 선생님', role:'고등부 수학', photo:'',
+      steps:[['1','공통수학1·2','예비고1'],['2','대수·미적분Ⅰ','예비고2'],['3','수능 전 범위','예비고3']]},
+    phil:{k:'수업 철학', h:'공식을 외우는 수학에서<br><em>이유를 설명하는 수학</em>으로',
+      lead:'고등 수학의 단원은 따로 떨어져 있지 않습니다.<br><b>함수를 알아야 미분이, 수열을 알아야 적분이</b> 보입니다.',
+      steps:[['개념 이해','정의와 원리를 그림과 함께 이해하기'],['유형 연습','대표 유형을 단계별로 풀어 보기'],['오답 점검','틀린 이유까지 찾아 다시 풀기']]},
+    care:{k:'관리 시스템', h:'수업이 끝나도 이어지는<br><em>T&B Care System</em>',
+      items:[['test','단원별<br>확인 테스트','단원이 끝날 때마다 이해도 점검'],['note','개인별<br>오답 노트 점검','틀린 이유를 찾고 유사 문항으로 재확인'],
+             ['ask','질문<br>클리닉','수업에서 못 한 질문을 따로 해결'],['chart','학생별<br>학습 리포트','성취와 보완점을 학부모님께 공유']]},
+    road:{k:'커리큘럼', h:'고등부 수학 <em>로드맵</em>',
+      items:[['고1','1','공통수학1 · 공통수학2','다항식, 방정식과 부등식, 경우의 수, 행렬 / 도형의 방정식, 집합과 명제, 함수','예비고1','고1 내신'],
+             ['고2','2','대수 · 미적분Ⅰ','지수·로그, 삼각함수, 수열 / 함수의 극한과 연속, 미분, 적분','예비고2','수능 범위'],
+             ['고3','3','수능 전 범위','대수 · 미적분Ⅰ · 확률과 통계, 선택과목 없이 모두 응시','예비고3','2028 수능']]},
+    detail:{k:'겨울방학 진도', h:'학년별 <em>10주</em> 진도표',
+      plans:[['예비고1','고1 1학기 내신 범위 한 바퀴',[['공통수학1',5],['공통수학2',5]]],
+             ['예비고2','고2 1학기 진도 + 개념 정리',[['대수',5],['미적분Ⅰ',5]]],
+             ['예비고3','2028 수능 공통 범위 완성',[['대수·미적분Ⅰ 총정리',6],['확률과 통계',4]]]],
+      note:'학생 진도에 따라 상담 후 조정합니다.'},
+    time:[['예비고1','공통수학1·2','○요일 ○○:○○ ~ ○○:○○','수업 진행 중'],
+          ['예비고2','대수·미적분Ⅰ','○요일 ○○:○○ ~ ○○:○○','12/21 개강'],
+          ['예비고3','수능 전 범위','○요일 ○○:○○ ~ ○○:○○','12/21 개강']],
+  }
+};
+
+const q = new URLSearchParams(location.search);
+const subj = q.get('subj') === 'math' ? 'math' : 'en';
+const PAGES = subj === 'en'
+  ? ['cover', 'phil', 'care', 'road', 'lineup', 'detail', 'time', 'cta']
+  : ['cover', 'phil', 'care', 'road', 'detail', 'time', 'cta'];
+const n = Math.min(PAGES.length, Math.max(1, parseInt(q.get('card') || '1', 10)));
+const key = PAGES[n - 1];
+const D = DATA[subj];
+const B = document.body;
+if (subj === 'math') B.classList.add('math');
+const COV = (f) => `../../assets/covers/${f}.jpg`;
+
+const topBar = `<div class="top"><img src="../../assets/logo/trimmed/${D.logo}" alt="">T&amp;BEDU<span class="tag">${D.tag}</span><span class="pg">0${n} / 0${PAGES.length}</span></div>`;
+const head = (c) => `<span class="kicker">${c.k}</span><h2>${c.h}</h2>`;
+let html = '';
+
+if (key === 'lineup') {
+  const c = D.lineup;
+  html = topBar + head(c) + `<div class="lineup">` +
+    c.books.map(b => `<div class="bk">${b[0] === 'mock' ? `<div class="mock"><div><small>시즌 중간 하프 모의고사</small><b>Burning</b></div><div><small>매달 월례 모의고사</small><b>Beyond</b></div></div>` : `<img src="${COV(b[0])}" alt="">`}
+      <div class="lb"><small>${b[1]}</small><b>${b[2]}</b></div></div>`).join('') + `</div>`;
+} else if (key === 'cover') {
+  B.classList.add('cover');
+  const c = D.cover;
+  html = `<div class="wm">${D.wm}</div>${topBar}<div class="k">${c.k}</div><div class="t">${c.t}</div>
+    <div class="steps-mini">${c.steps.map(s => `<div class="s"><i>${s[0]}</i><div><b>${s[1]}</b><span>${s[2]}</span></div></div>`).join('')}</div>
+    <div class="photo">${c.photo ? `<img src="${c.photo}" alt="">` : `<div class="ph">${PERSON}선생님 사진 자리</div>`}
+      <div class="nm"><b>${c.name}</b><span>${c.role}</span></div></div>`;
+} else if (key === 'phil') {
+  const c = D.phil;
+  html = topBar + head(c) + `<p class="lead">${c.lead}</p><div class="flow">` +
+    c.steps.map((s, i) => `<div class="panel"><div class="n">0${i + 1}</div><div><b>${s[0]}</b><span>${s[1]}</span></div></div>`).join('') + `</div>`;
+} else if (key === 'care') {
+  const c = D.care;
+  html = topBar + head(c) + `<div class="grid4">` +
+    c.items.map(s => `<div class="panel"><div class="ico">${IC[s[0]]}</div><b>${s[1]}</b><span>${s[2]}</span></div>`).join('') + `</div>`;
+} else if (key === 'road') {
+  const c = D.road;
+  html = topBar + head(c) + `<div class="tl${c.items.length === 3 ? ' three' : ''}${c.items[0][6] ? ' withthumb' : ''}">` +
+    c.items.map(s => `<div class="item"><div class="dot">${s[0] ? `<small>${s[0]}</small>` : ''}${s[1]}</div>
+      <div class="panel">${s[6] ? `<img class="th" src="${COV(s[6])}" alt="">` : ''}<div class="tx"><b>${s[2]}</b><span>${s[3]}</span></div><div class="chip">${s[4]}<small>${s[5]}</small></div></div></div>`).join('') + `</div>` +
+    (c.strip ? `<div class="strip">${c.strip.map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>` : '');
+} else if (key === 'detail') {
+  const c = D.detail;
+  if (c.units) {
+    html = topBar + (c.book ? `<img class="dbook" src="${COV(c.book)}" alt="">` : '') + head(c) + `<div class="stats">` +
+      c.stats.map(s => `<div><b>${s[0]}<small>${s[1]}</small></b><span>${s[2]}</span></div>`).join('') + `</div><div class="tiles">` +
+      c.units.map(u => `<div class="panel"><i>${u[0]}</i><div><b>${u[1]}</b><span>${u[2]}</span></div></div>`).join('') + `</div>`;
+  } else {
+    html = topBar + head(c) + `<div class="plans">` +
+      c.plans.map(p => {
+        const tot = p[2].reduce((a, x) => a + x[1], 0);
+        return `<div class="panel"><div class="hd"><span class="chip">${p[0]}</span><b>${p[1]}</b></div>
+          <div class="bar">${p[2].map(x => `<div style="flex:${x[1]}">${x[0]}<small>${x[1]}주</small></div>`).join('')}</div>
+          <div class="wk"><span>1주</span><span>${tot}주</span></div></div>`;
+      }).join('') + `</div><div class="foot">${c.note}</div>`;
+  }
+} else if (key === 'time') {
+  html = topBar + head({k:'시간표', h:'겨울방학 <em>강의 시간표</em>'}) +
+    `<p class="lead">1차 수업 진행 중 · <b>2차 12월 21일(월) 개강</b></p><div class="tt">` +
+    D.time.map(r => `<div class="panel"><div class="g">${r[0]}</div><div class="tx"><b>${r[1]}</b><span>${r[2]}</span></div>
+      <div class="badge ${r[3].includes('12/21') ? 'hot' : ''}">${r[3]}</div></div>`).join('') +
+    `</div><div class="banner"><b>2차 개강반 모집 중</b><span>12월 21일(월) 개강 · 예비고2 · 예비고3</span></div><div class="foot">수업 시간은 확정 후 안내드립니다.</div>`;
+} else {
+  B.classList.add('cta');
+  html = topBar + `<h2>지금 실력에서<br><em>시작하는 반</em>으로</h2>
+    <p class="lead">상담 후 학생 수준에 맞는 반으로 안내해 드립니다.</p>
+    <div class="call"><small>전화 · 방문 상담</small><b>${PHONE}</b></div>
+    <div class="info"><div class="hot"><i>2차 개강</i>12월 21일 (월) · 예비고2 · 예비고3</div><div><i>1차 수업</i>진행 중 · 예비고1</div></div>
+    <div class="bigLogo"><img src="../../assets/logo/trimmed/${D.logo}" alt="">T&amp;BEDU</div>`;
+}
+document.getElementById('page').innerHTML = html;
+</script>
+</body>
+</html>

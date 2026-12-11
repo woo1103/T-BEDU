@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>고등부 영어 시즌 커리큘럼</title>
+<meta name="claude:search" content="고등부 영어 시즌별 교재와 수강 권장 점수대를 한 장에 정리한 보고서입니다. 학평 점수 막대 위에 교재별 권장 구간을 색으로 그려 두었고, 시즌 흐름과 교재 표지, 함께 쓰는 주간지·모의고사, 오답 리포트 제공 범위를 표로 보여 줍니다. 커리큘럼 안내, 반 배정 기준표 성격의 문서입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 원장님께 올리는 한 장짜리 보고서, 차분하고 촘촘하게
+   IDEA 반 배정 기준표: 학평 점수 자 위에 교재별 구간을 칠한 배치도
+   PICTURE 40~100점 점수 자 + 교재별 권장 구간 막대(표지 색), 등급선
+   COLOUR 흰 바탕, 먹색 글자, 교재 표지 색(민트·하늘·보라·남보라), 경계는 주황 빗금
+   TYPE Noto Sans KR 900 제목 + 400/500 본문
+   LAYOUT 제목·결론 → 점수 배치도 전체 폭 → 시즌 흐름(표지) → 상세 표 → 함께 가는 자료 2열 → 결정 필요 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#11141b);--ink:light-dark(#151a24,#e9ecf2);--sub:light-dark(#5b6474,#a3abb9);
+--line:light-dark(#e3e6ec,#2a303c);--panel:light-dark(#f4f6f9,#191d27);
+--l1:#2fb9a6;--l2:#22a3c4;--ar:#3b86e0;--au:#8a63d2;--de:#3c3f9c;--warn:#e9822b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:clamp(28px,4vw,52px) 0 8px;border-bottom:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--sub);font-size:14px;margin-bottom:12px}
+h1{font-weight:900;font-size:clamp(30px,4.4vw,46px);line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;word-break:keep-all}
+.lead{font-size:17px;max-width:62ch;margin:0 0 22px}
+.lead b{font-weight:700}
+h2{font-size:22px;font-weight:900;letter-spacing:-.01em;margin:0 0 6px;line-height:1.3}
+.h2sub{color:var(--sub);margin:0 0 18px;font-size:15px}
+section{padding:clamp(26px,3.6vw,44px) 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+/* score map */
+.map{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 18px;align-items:center}
+.lab{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.25}
+.lab small{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.dot{width:12px;height:12px;border-radius:3px;flex:none}
+.track{position:relative;height:40px;background:var(--panel);border-radius:6px}
+.gl{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.bar{position:absolute;top:5px;bottom:5px;border-radius:5px;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}
+.bar.fade{border-top-left-radius:0;border-bottom-left-radius:0}
+.edge{position:absolute;top:5px;bottom:5px;width:16px;border-radius:5px 0 0 5px}
+.bnd{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--warn) 55%,transparent) 0 4px,transparent 4px 8px);border-left:1.5px dashed var(--warn);border-right:1.5px dashed var(--warn)}
+.axis{position:relative;height:42px;font-size:13px;color:var(--sub)}
+.tick{position:absolute;top:2px;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.3}
+.tick b{display:block;color:var(--ink);font-weight:700}
+.mapnote{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:14px;color:var(--sub)}
+.mapnote span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:22px;height:12px;border-radius:2px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--warn) 60%,transparent) 0 3px,transparent 3px 6px);border:1.5px dashed var(--warn)}
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}
+.st{position:relative}
+.st img{display:block;width:100%;aspect-ratio:620/877;object-fit:cover;border-radius:6px;box-shadow:0 1px 0 var(--line),0 6px 16px -10px rgba(0,0,0,.45)}
+.st .ss{font-size:13px;color:var(--sub);margin-top:10px}
+.st .nm{font-weight:900;font-size:17px;line-height:1.2}
+.st .ds{font-size:14px;color:var(--sub);line-height:1.4;margin-top:2px}
+.lane{margin-top:18px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 14px;font-size:13px;font-weight:700}
+.lane div{border-radius:5px;padding:7px 10px;line-height:1.3}
+.wk{grid-column:1/6;background:var(--panel);color:var(--ink)}
+.bu{grid-column:3/5;background:color-mix(in srgb,var(--warn) 18%,var(--bg));color:light-dark(#9a4d0c,#f3b07a)}
+.be{grid-column:3/6;background:color-mix(in srgb,var(--de) 16%,var(--bg));color:light-dark(#2e3184,#b9bcf5)}
+.rp{grid-column:3/6;background:color-mix(in srgb,var(--ar) 14%,var(--bg));color:light-dark(#1d5aa6,#a7c9f5)}
+/* table */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td:first-child{white-space:nowrap}th{text-align:left;font-size:13px;font-weight:700;color:var(--sub);padding:8px 12px;border-bottom:2px solid var(--ink)}
+td{padding:13px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5}
+td.bk{font-weight:900;white-space:nowrap}
+td.bk i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:1px}
+td .s{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--panel);margin:2px 4px 2px 0;white-space:nowrap}
+.tag.b{background:color-mix(in srgb,var(--warn) 18%,var(--bg));color:light-dark(#9a4d0c,#f3b07a)}
+.tag.y{background:color-mix(in srgb,var(--de) 16%,var(--bg));color:light-dark(#2e3184,#b9bcf5)}
+.foot{font-size:14px;color:var(--sub);margin-top:12px}
+/* cards */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border-radius:10px;padding:20px 22px}
+.card h3{margin:0 0 8px;font-size:17px;font-weight:900}
+.card p{margin:0 0 8px;font-size:15px}
+.card ul{margin:0;padding-left:18px;font-size:15px}
+.card li{margin:3px 0}
+.dec{counter-reset:d;list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.dec li{background:var(--panel);border-left:4px solid var(--warn);border-radius:6px;padding:14px 18px;font-size:15px}
+.dec b{display:block;font-size:16px;margin-bottom:2px}
+@media(max-width:820px){.flow,.lane{grid-template-columns:repeat(5,minmax(120px,1fr))}.flowbox{overflow-x:auto;padding-bottom:6px}}
+@media(max-width:640px){.map{grid-template-columns:minmax(0,1fr);gap:4px}.lab{margin-top:10px}.axisrow{display:none}.two{grid-template-columns:minmax(0,1fr)}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0 3px 7em;display:flow-root}.stack td::before{content:attr(data-l);float:left;width:6.5em;margin-left:-7em;color:var(--sub);font-size:13px;font-weight:500}td.bk{white-space:normal}}
+@page{size:A4;margin:12mm 10mm}@media print{body{zoom:.74;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{font-size:36px}header{padding-top:8px}section{padding:22px 0}.card{padding:14px 18px}section{break-inside:avoid}main{display:flex;flex-direction:column}#extra{order:1;border-bottom:0;break-inside:auto;padding-top:18px}#flow{order:2;break-before:page}#table{order:3}tr,.card{break-inside:avoid}.st img{box-shadow:none;border:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="meta"><span>T&amp;BEDU 고등부 영어</span><span>보고용 정리 · 2026년 12월 11일</span></div>
+  <h1>학평 점수로 시작 교재를 정하고,<br>Arcane부터는 모의고사와 오답 리포트가 함께 갑니다</h1>
+  <p class="lead">시즌0 <b>LOG IN 1·2</b> → 시즌1 <b>Arcane</b> → 시즌2 <b>Authentic</b> → 시즌3 <b>Destiny</b>. 모든 교재에 주간지가 있고, Arcane 과정부터 <b>Burning</b> 하프 모의고사와 <b>Beyond</b> 월례고사를 함께 운영합니다. 점수 기준은 <b>학년별 학평 점수</b>입니다.</p>
+</div></header>
+
+<main class="wrap">
+<section id="map">
+  <h2>점수대별 수강 권장 교재</h2>
+  <p class="h2sub">학평 영어 점수 기준. 막대는 그 교재를 권하는 점수 구간입니다.</p>
+  <div class="map" id="mapgrid"></div>
+  <div class="mapnote">
+    <span><i class="sw"></i>75~76점 경계: Arcane 수강, 부족한 부분만 LOG IN으로 보충</span>
+    <span>Authentic·Destiny 구간은 고3 기준</span>
+  </div>
+</section>
+
+<section id="flow">
+  <h2>시즌 흐름과 함께 가는 자료</h2>
+  <p class="h2sub">교재 아래 띠는 같은 기간에 함께 쓰는 자료입니다.</p>
+  <div class="flowbox">
+    <div class="flow" id="flowgrid"></div>
+    <div class="lane">
+      <div class="wk">주간지: 모든 교재에 함께 제공</div>
+      <div class="bu">Burning 하프 모의고사: 시즌 중간중간</div>
+      <div class="be">Beyond 월례고사: Arcane부터 매달, 학원에서 시행</div>
+      <div class="rp">오답 데이터 기록 → 개인 리포트·오답 유형 제공 (시즌1·2·3, Beyond)</div>
+    </div>
+  </div>
+</section>
+
+<section id="table">
+  <h2>교재별 상세</h2>
+  <p class="h2sub">핵심 내용, 수강 권장, 함께 쓰는 자료를 한 표에 모았습니다.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>시즌</th><th>교재</th><th>핵심 내용</th><th>수강 권장 (학평)</th><th>함께 쓰는 자료</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <p class="foot"><b>Core</b>는 고3 재원생 전용 6·9월 평가원 분석서입니다. 재원생 모두에게 제공하는 정기 자료여서 수강 권장 대상을 따로 두지 않습니다.</p>
+</section>
+
+<section id="extra">
+  <h2>운영 방식</h2>
+  <p class="h2sub">교재 외에 함께 돌아가는 장치들입니다.</p>
+  <div class="two">
+    <div class="card"><h3>Burning 하프 모의고사</h3>
+      <p>Arcane부터 시즌 중간중간 제공합니다. Arcane에서 배운 내용을 다시 떠올리고, Authentic 내용을 주간지와 함께 정립하며, 시간 운영까지 연습합니다.</p></div>
+    <div class="card"><h3>Beyond 월례고사</h3>
+      <p>Arcane 과정부터 매달 학원에서 보는 실전 모의고사입니다. 듣기를 포함한 45문항 풀세트이고, 시즌3 Destiny와 이어져 파이널까지 맡습니다.</p>
+      <ul><li>A형(복습): 주요 Theme를 고르게, 시험장 변수는 조금</li><li>B형(변수): 시험장 변수 4가지 + A형 범위 전부</li></ul></div>
+    <div class="card"><h3>오답 데이터와 리포트</h3>
+      <p>시즌1·2·3 교재와 Beyond에서 학생별 오답이 기록됩니다. 이를 바탕으로 개인 리포트와 오답 유형 자료를 따로 제공할 수 있습니다.</p></div>
+    <div class="card"><h3>수강 전제와 예외</h3>
+      <ul><li>Arcane은 LOG IN 내용을 안다는 전제로 진행합니다.</li><li>3등급이지만 해석이 약한 학생은 Arcane 전에 LOG IN 2의 구문 해석(Prologue) 인강을 먼저 듣습니다.</li><li>75~76점 경계 학생은 Arcane을 수강하고, 부족한 부분만 LOG IN으로 메웁니다.</li><li>80~84점 학생도 Arcane을 수강합니다.</li></ul></div>
+  </div>
+</section>
+
+
+</main>
+
+<script>
+{
+const C={l1:'var(--l1)',l2:'var(--l2)',ar:'var(--ar)',au:'var(--au)',de:'var(--de)'};
+const lo=40,hi=100,p=v=>((Math.max(v,lo)-lo)/(hi-lo)*100).toFixed(2)+'%';
+const lanes=[
+ {k:'l1',n:'LOG IN 1',s:'시즌0',a:lo,b:59.5,t:'~59점 (4등급 미만)',fade:1},
+ {k:'l2',n:'LOG IN 2',s:'시즌0',a:59.5,b:74.5,t:'60점 ~ 70점 초반'},
+ {k:'ar',n:'Arcane',s:'시즌1',a:74.5,b:100,t:'75점 ~ (80~84점 포함)'},
+ {k:'au',n:'Authentic',s:'시즌2 · 고3 기준',a:85,b:100,t:'2등급 후반 ~ 1등급'},
+ {k:'de',n:'Destiny',s:'시즌3 · 고3',a:74.5,b:100,t:'Arcane·Authentic 수강을 마친 고3'}];
+const grades=[[60,'4등급'],[70,'3등급'],[80,'2등급'],[90,'1등급']];
+const gl=grades.map(g=>`<i class="gl" style="left:${p(g[0])}"></i>`).join('');
+const bnd=`<i class="bnd" style="left:${p(74.5)};width:calc(${p(76.5)} - ${p(74.5)})"></i>`;
+document.getElementById('mapgrid').innerHTML=lanes.map(l=>`
+ <div class="lab"><i class="dot" style="background:${C[l.k]}"></i><span>${l.n}<small>${l.s}</small></span></div>
+ <div class="track">${gl}${l.k==='ar'?bnd:''}
+  <div class="bar${l.fade?' fade':''}" style="left:${p(l.a)};width:calc(${p(l.b)} - ${p(l.a)});background:${C[l.k]}">${l.t}</div></div>`).join('')+
+ `<div class="axisrow"></div><div class="axis">${grades.map(g=>`<span class="tick" style="left:${p(g[0])}"><b>${g[0]}점</b>${g[1]}</span>`).join('')}</div>`;
+
+const books=[
+ {img:'s0-login',s:'시즌0',n:'LOG IN 1',d:'기초 독해 · 문장 구조, 고1 학평 적용'},
+ {img:'s0-login',s:'시즌0',n:'LOG IN 2',d:'구문 심화 7레슨, 고2 학평 적용'},
+ {img:'s1-arcane',s:'시즌1',n:'Arcane',d:'유형별 기출 완성 (8 Theme)'},
+ {img:'s2-authentic',s:'시즌2',n:'Authentic',d:'고난도: 함축·빈칸·순서·삽입'},
+ {img:'s3-destiny',s:'시즌3',n:'Destiny',d:'실전 적용 · 시험장 변수 대비'}];
+document.getElementById('flowgrid').innerHTML=books.map(b=>`<div class="st"><img src="covers/${b.img}.jpg" alt="${b.n} 표지" loading="lazy"><div class="ss">${b.s}</div><div class="nm">${b.n}</div><div class="ds">${b.d}</div></div>`).join('');
+
+const W='<span class="tag">주간지</span>',B='<span class="tag b">Burning</span>',Y='<span class="tag y">Beyond 월례고사</span>';
+const rows=[
+ ['시즌0','l1','LOG IN 1','기초 독해 · 문장 구조(S V O C M), 고1 학평 적용','4등급 미만 (~59점)','',W],
+ ['시즌0','l2','LOG IN 2','구문 심화 7레슨(Prologue), 고2 학평 적용','60점 ~ 70점 초반','',W],
+ ['시즌1','ar','Arcane','유형별 기출 완성: 평가원 최근 5개년 + 3월 학평, 8 Theme','70점 후반 ~','75~76점·80~84점도 Arcane (75~76점은 부족한 부분만 LOG IN으로 보충)',W+B+Y],
+ ['시즌2','au','Authentic','고난도 유형: 함축·빈칸·순서·삽입','고3 기준 2등급 후반 ~ 1등급','1등급을 안정적으로 원하는 학생',W+B+Y],
+ ['시즌3','de','Destiny','배운 유형을 실전에 적용, 시험장 변수 대비','Arcane·Authentic 수강을 마친 고3','',W+Y]];
+document.getElementById('rows').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="bk"><i style="background:${C[r[1]]}"></i>${r[2]}</td><td>${r[3]}</td><td>${r[4]}${r[5]?`<span class="s">${r[5]}</span>`:''}</td><td>${r[6]}</td></tr>`).join('');
+const heads=[...document.querySelectorAll('#table th')].map(h=>h.textContent);
+document.querySelectorAll('#rows tr').forEach(tr=>[...tr.cells].forEach((c,i)=>c.dataset.l=heads[i]));
+}
+</script>
+</body>
+</html>
