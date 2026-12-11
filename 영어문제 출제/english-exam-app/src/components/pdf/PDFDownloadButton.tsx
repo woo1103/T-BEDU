@@ -132,7 +132,7 @@ export default function PDFDownloadButton({ exam, showAnswers }: Props) {
             color={book.color}
           />
         ) : template === "mock" ? (
-          <MockExamPDF items={exam.items} options={mock} mode={mode} showAnswers={showAnswers} />
+          <MockExamPDF items={exam.items} options={mock} mode={mode} showAnswers={showAnswers} instructions={exam.instructions} />
         ) : (
           <ExamPDF
             title={exam.title}

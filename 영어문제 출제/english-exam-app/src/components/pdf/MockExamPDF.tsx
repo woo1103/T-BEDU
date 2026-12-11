@@ -420,7 +420,7 @@ function questionBlock(
   const parsed = parsePassage(body, q.questionType);
   // 묶음 문항은 발문을 묶음 머리에 한 번만 쓰고, 번호 옆엔 배점만
   const tag = q.sourceTag ? ` 〔${q.sourceTag}〕` : "";
-  const stemMain = opts.numberOnly ? (pts >= 3 ? "[3점]" : "") : q.question + (pts >= 3 ? " [3점]" : "");
+  const stemMain = opts.numberOnly ? (pts === 3 ? "[3점]" : "") : q.question + (pts === 3 ? " [3점]" : "");
   const stem = stemMain + tag; // 높이 계산용(출처 포함)
 
   let h = 0;
@@ -1032,12 +1032,91 @@ export function mockAnswerPage({
   );
 }
 
-export default function MockExamPDF(props: MockExamPDFProps) {
+// 시험지 안내사항(instructions)에 적은 덧붙임: "@단어 word = 뜻" 줄 → 맨 앞 단어 테스트 쪽,
+// "@답지" 줄 아래 글 → 해설지 맨 뒤 쪽(반 배치표·약점 진단표 등). 둘 다 없으면 예전 그대로.
+export function parseMockExtras(instructions?: string | null): { vocab: { word: string; meaning: string }[]; appendix: string[] } {
+  const vocab: { word: string; meaning: string }[] = [];
+  const appendix: string[] = [];
+  let inAppendix = false;
+  for (const raw of (instructions ?? "").split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    if (/^@답지\s*$/.test(line.trim())) { inAppendix = true; continue; }
+    if (inAppendix) { appendix.push(line); continue; }
+    const m = line.match(/^@단어\s+(.+?)\s*=\s*(.+)$/);
+    if (m) vocab.push({ word: m[1].trim(), meaning: m[2].trim() });
+  }
+  while (appendix.length && !appendix[appendix.length - 1].trim()) appendix.pop();
+  return { vocab, appendix };
+}
+
+const VOCAB_ROW_H = 30;
+
+// 맨 앞 단어 테스트(영어 보고 뜻 쓰기). 선생님용은 뜻을 빨간 글씨로
+function VocabPage({ vocab, title, teacher }: { vocab: { word: string; meaning: string }[]; title: string; teacher: boolean }) {
+  const half = Math.ceil(vocab.length / 2);
+  const cols = [vocab.slice(0, half), vocab.slice(half)];
+  return (
+    <Page size="A4" style={s.page}>
+      <T style={{ fontSize: 16, fontWeight: 700, textAlign: "center", marginTop: 6 }}>{title}</T>
+      <T style={{ fontSize: 13, fontWeight: 700, textAlign: "center", marginTop: 4, marginBottom: 12 }}>Word Test</T>
+      <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 14 }}>
+        <T style={{ fontSize: 10.5 }}>이름 ________________    맞은 개수 ______ / {vocab.length}</T>
+      </View>
+      <T style={{ fontSize: 10, color: "#555555", marginBottom: 10 }}>다음 영어 단어의 뜻을 우리말로 쓰시오.</T>
+      <View style={{ flexDirection: "row", gap: 24 }}>
+        {cols.map((col, c) => (
+          <View key={c} style={{ flex: 1 }}>
+            {col.map((v, i) => (
+              <View key={i} style={{ flexDirection: "row", alignItems: "flex-end", height: VOCAB_ROW_H, borderBottomWidth: 0.6, borderBottomColor: "#BDBDBD" }}>
+                <T style={{ width: 22, fontSize: 10 }}>{c * half + i + 1}.</T>
+                <T style={{ width: 110, fontSize: 11 }}>{v.word}</T>
+                <T style={{ flex: 1, fontSize: 10, color: RED }}>{teacher ? v.meaning : ""}</T>
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    </Page>
+  );
+}
+
+// 해설지 맨 뒤: 단어 답 + 안내사항 "@답지" 아래 글(## 제목, - 항목)
+function AppendixPage({ vocab, appendix }: { vocab: { word: string; meaning: string }[]; appendix: string[] }) {
+  return (
+    <Page size="A4" style={s.page}>
+      {vocab.length > 0 && (
+        <>
+          <T style={s.answerTitle}>단어 테스트 정답</T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+            {vocab.map((v, i) => (
+              <T key={i} style={{ width: "50%", fontSize: 9.5, lineHeight: 1.6 }}>
+                {i + 1}. {v.word} — {v.meaning}
+              </T>
+            ))}
+          </View>
+        </>
+      )}
+      {appendix.map((line, i) => {
+        const t = line.trim();
+        if (!t) return <View key={i} style={{ height: 6 }} />;
+        if (t.startsWith("## ")) return <T key={i} style={{ fontSize: 12.5, fontWeight: 700, marginTop: 14, marginBottom: 6 }}>{t.slice(3)}</T>;
+        if (t.startsWith("- ")) return <T key={i} style={{ fontSize: 10, lineHeight: 1.7, paddingLeft: 8 }}>• {t.slice(2)}</T>;
+        return <T key={i} style={{ fontSize: 10, lineHeight: 1.7 }}>{t}</T>;
+      })}
+    </Page>
+  );
+}
+
+export default function MockExamPDF(props: MockExamPDFProps & { instructions?: string | null }) {
   const offset = props.options.includeListening ? 17 : 0;
+  const { vocab, appendix } = parseMockExtras(props.instructions);
+  const teacher = props.mode === "teacher";
   return (
     <Document>
+      {vocab.length > 0 && <VocabPage vocab={vocab} title={props.options.examName} teacher={teacher} />}
       {mockExamPages(props)}
-      {props.mode === "teacher" && mockAnswerPage({ items: props.items, offset, withExplanations: true })}
+      {teacher && mockAnswerPage({ items: props.items, offset, withExplanations: true })}
+      {teacher && (vocab.length > 0 || appendix.length > 0) && <AppendixPage vocab={vocab} appendix={appendix} />}
     </Document>
   );
 }
