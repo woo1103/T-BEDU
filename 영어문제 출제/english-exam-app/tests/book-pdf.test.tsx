@@ -112,6 +112,10 @@ describe("수록 학년도", () => {
       "2022학년도 3월 고3 교육청 학력평가 24번",
       "2023학년도 3월 고3 교육청 학력평가 24번",
     ]);
+    // 고1·고2 학평(LOG IN 주간지)은 학년도 범위와 상관없이 남김, AI 연습문항은 뺌
+    expect(
+      filterByYear([it_("2025년 3월 고1 전국연합학력평가 18번"), it_("AI 생성 (Claude) 문장 읽기 201번")], WEEKLY_RANGE, false).map((x) => x.question.source)
+    ).toEqual(["2025년 3월 고1 전국연합학력평가 18번"]);
     expect(rangeNote(WEEKLY_RANGE)).toBe("평가원 2023~2024학년도 + 3월 고3 학평 2022~2023학년도");
   });
 });

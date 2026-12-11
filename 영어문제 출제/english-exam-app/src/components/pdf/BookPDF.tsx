@@ -201,11 +201,14 @@ export function sourceYear(source: string | null | undefined): { year: number; m
   return { year: parseInt(m[1], 10), march: /3월/.test(source ?? "") };
 }
 
+// 고1·고2 학평("2025년 3월 고1 전국연합학력평가 18번")은 학년도 범위와 상관없는 기출 — LOG IN은 책/주간지를 시험지 출처로 나눈다
+const G12_MOCK = /\d{4}년\s*\d{1,2}월\s*고[12]\s/;
+
 // keepUndated: 학년도가 없는 문항(예: Prologue 연습문항)을 남길지
 export function filterByYear<T extends { question: { source?: string | null } }>(items: T[], r: YearRange, keepUndated: boolean): T[] {
   return items.filter((it) => {
     const y = sourceYear(it.question.source);
-    if (!y) return keepUndated;
+    if (!y) return keepUndated || G12_MOCK.test(it.question.source ?? "");
     const [a, b] = y.march ? r.march : r.mock;
     return y.year >= a && y.year <= b;
   });
