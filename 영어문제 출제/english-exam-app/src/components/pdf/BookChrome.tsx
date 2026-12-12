@@ -26,6 +26,28 @@ export interface BandTheme {
   brand: string;
   heading: string; // 예: Theme 3. 대의파악·함축
   sub?: string; // 예: 3-1 주제·제목·요지
+  subject?: string; // 과목 배지 글자(E 영어 · M 수학). 없으면 E
+}
+
+// 과목 배지(2026-12-12 사용자 확정): 교재 이름 오른쪽 위에 붙는 동그라미 + 과목 글자
+export function SubjectBadge({ letter, size, bg, fg }: { letter: string; size: number; bg: string; fg: string }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
+      <T style={{ fontSize: size * 0.56, fontWeight: 700, color: fg, lineHeight: 1, marginTop: -size * 0.06 }}>{letter}</T>
+    </View>
+  );
+}
+
+// 한 줄 표기: "T&BEDU | Arcane(E)" — 이름 뒤 작은 배지
+export function SeriesName({ th, size, color, prefix = "" }: { th: BandTheme; size: number; color: string; prefix?: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+      <T style={{ fontSize: size, color, letterSpacing: 1 }}>{prefix + th.series}</T>
+      <View style={{ marginLeft: 2.5, marginTop: -size * 0.3 }}>
+        <SubjectBadge letter={th.subject ?? "E"} size={size * 1.25} bg={th.accent} fg="#FFFFFF" />
+      </View>
+    </View>
+  );
 }
 
 export const isLeftPage = (pageNo: number) => pageNo % 2 === 0;
@@ -118,7 +140,9 @@ function FooterInner({ th, pageNo }: { th: BandTheme; pageNo: number }) {
   const left = isLeftPage(pageNo);
   const num = <T style={{ fontSize: 11, fontWeight: 700, color: th.accent }}>{pageNo}</T>;
   const name = (
-    <T style={{ fontSize: 7.5, color: "#9A9A9A", letterSpacing: 1, marginHorizontal: 8 }}>{`${th.brand}  |  ${th.series}`}</T>
+    <View style={{ marginHorizontal: 8 }}>
+      <SeriesName th={th} size={7.5} color="#9A9A9A" prefix={`${th.brand}  |  `} />
+    </View>
   );
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: left ? "flex-start" : "flex-end" }}>

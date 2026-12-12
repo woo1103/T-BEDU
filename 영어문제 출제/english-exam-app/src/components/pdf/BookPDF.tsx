@@ -31,6 +31,7 @@ import {
   BandHeaderFlow,
   BandFooter,
   LogoBadge,
+  SubjectBadge,
   isLeftPage,
   BOOK_PAD_TOP,
   BOOK_PAD_X,
@@ -236,6 +237,7 @@ export interface BookInput {
   grade?: string;
   coverNote?: string; // (쓰지 않음) 예전 표지의 기출 범위 한 줄 — 출처는 문항에만 적는다(사용자 요청 2026-12-08)
   coverCopy?: string; // 표지 문구(줄바꿈은 \n)
+  subject?: string; // 과목 배지 글자(기본 E)
 }
 export type BookDoc = ReactElement<DocumentProps>;
 export type CountPages = (doc: BookDoc) => Promise<number>;
@@ -302,7 +304,12 @@ function Cover({ th, season, teacher, copy }: { th: BandTheme; season: string; t
             <T key={i} style={{ fontSize: 21, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.45 }}>{line}</T>
           ))}
           <T style={{ marginTop: 18, fontSize: 10, letterSpacing: 6, color: "#FFFFFF" }}>ENGLISH READING</T>
-          <T style={{ fontSize: 76, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.1 }}>{th.series}</T>
+          <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+            <T style={{ fontSize: 76, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.1 }}>{th.series}</T>
+            <View style={{ marginTop: 14, marginLeft: 8 }}>
+              <SubjectBadge letter={th.subject ?? "E"} size={34} bg="#FFFFFF" fg={th.band} />
+            </View>
+          </View>
           <View style={{ width: 80, height: 5, backgroundColor: "#FFFFFF", marginTop: 12 }} />
         </View>
       </View>
@@ -509,7 +516,7 @@ export async function buildBook(input: BookInput, countPages: CountPages): Promi
   const band = input.band ?? coverPreset(series).band;
   const accent = accentOf(band);
   const notePages = input.notePages ?? 2;
-  const baseTh: BandTheme = { band, accent, series, brand, heading: "" };
+  const baseTh: BandTheme = { band, accent, series, brand, heading: "", subject: input.subject ?? "E" };
   const measure = (page: ReactElement) => countPages(<Document>{page}</Document>);
 
   const units = sortUnits(input.units);
@@ -666,6 +673,7 @@ export interface WeeklyInput {
   grade?: string;
   rangeNote?: string; // (쓰지 않음) 출처는 문항에만 적는다
   answersForStudent?: boolean; // 학생용에도 빠른 정답을 넣을지(기본: 안 넣음)
+  subject?: string; // 과목 배지 글자(기본 E)
 }
 
 function WeeklyCover({ th, label, count, teacher }: { th: BandTheme; label: UnitLabel; count: number; teacher: boolean }) {
@@ -682,6 +690,9 @@ function WeeklyCover({ th, label, count, teacher }: { th: BandTheme; label: Unit
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <LogoBadge th={th} size={42} />
           <T style={{ marginLeft: 12, fontSize: 12, fontWeight: 700, letterSpacing: 2, color: "#FFFFFF" }}>{`${th.brand}  ·  ${th.series}`}</T>
+          <View style={{ marginLeft: 4, marginTop: -9 }}>
+            <SubjectBadge letter={th.subject ?? "E"} size={15} bg="#FFFFFF" fg={th.accent} />
+          </View>
         </View>
         <T style={{ marginTop: 70, fontSize: 10, letterSpacing: 6, color: "#FFFFFF" }}>WEEKLY HOMEWORK</T>
         <T style={{ fontSize: 34, fontWeight: 700, color: "#FFFFFF", marginTop: 6 }}>{label.heading}</T>
@@ -706,7 +717,7 @@ export function buildWeekly(input: WeeklyInput): BookDoc {
   const accent = accentOf(band);
   const series = input.series.trim() || brand;
   const label = unitLabel(input.unit.title);
-  const th: BandTheme = { band, accent, series, brand, heading: label.heading };
+  const th: BandTheme = { band, accent, series, brand, heading: label.heading, subject: input.subject ?? "E" };
   const teacher = input.mode === "teacher";
 
   const blocks = parseUnit(input.unit.concept ?? "");
