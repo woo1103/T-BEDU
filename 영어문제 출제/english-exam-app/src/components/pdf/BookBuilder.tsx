@@ -36,7 +36,8 @@ interface Prefs {
   source: string;
   series: string;
   season: string;
-  band: string;
+  band: string; // (예전 값, 안 씀) 시리즈마다 따로 → bands
+  bands: Record<string, string>; // 시리즈별로 바꾼 띠 색. 없으면 시리즈 기본색
   notePages: number;
   bookRange: YearRange;
   weeklyRange: YearRange;
@@ -65,12 +66,15 @@ export default function BookBuilder() {
   const [opt, setOpt] = useState({
     series: prefs.series ?? "Arcane",
     season: prefs.season ?? "SEASON 1",
-    band: prefs.band ?? "#8DD3EE",
+    bands: prefs.bands ?? {},
     notePages: prefs.notePages ?? 2,
     bookRange: prefs.bookRange ?? BOOK_RANGE,
     weeklyRange: prefs.weeklyRange ?? WEEKLY_RANGE,
     coverCopy: prefs.coverCopy ?? DEFAULT_COVER_COPY,
   });
+  // 띠 색은 교재 이름을 따라간다(LOG IN 민트 · Arcane 하늘 · Authentic 보라 · Destiny 밤하늘 · Core 회청). 바꾼 색은 그 교재에만 남는다
+  const seriesKey = opt.series.trim().toLowerCase().replace(/[\s-]/g, "");
+  const band = opt.bands[seriesKey] ?? coverPreset(opt.series).band;
   const [kind, setKind] = useState<"book" | "weekly">("book");
   const [busy, setBusy] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
@@ -121,7 +125,7 @@ export default function BookBuilder() {
         mode,
         series: opt.series,
         season: opt.season,
-        band: opt.band,
+        band,
         grade: u.grade ?? "",
       });
       const blob = await pdf(doc).toBlob();
@@ -143,7 +147,7 @@ export default function BookBuilder() {
           mode,
           series: opt.series,
           season: opt.season,
-          band: opt.band,
+          band,
           notePages: opt.notePages,
           grade: chosen[0]?.grade ?? "",
           coverCopy: opt.coverCopy,
@@ -230,16 +234,14 @@ export default function BookBuilder() {
               ))}
             </select>
           </label>
-          <input className={`${input} w-32`} value={opt.series} onChange={(e) => {
-              // 띠 색을 따로 바꾸지 않았으면 시리즈 기본 색으로 따라간다(LOG IN 민트 · Arcane 하늘 · Authentic 보라 · Destiny 밤하늘)
-              const v = e.target.value;
-              const keep = opt.band.toLowerCase() !== coverPreset(opt.series).band.toLowerCase();
-              setOpt({ ...opt, series: v, band: keep ? opt.band : coverPreset(v).band });
-            }} placeholder="교재 이름" aria-label="교재 이름" />
+          <input className={`${input} w-32`} value={opt.series} onChange={(e) => setOpt({ ...opt, series: e.target.value })} placeholder="교재 이름" aria-label="교재 이름" />
           <input className={`${input} w-28`} value={opt.season} onChange={(e) => setOpt({ ...opt, season: e.target.value })} placeholder="SEASON 1" aria-label="시즌 표기" />
           <label className="flex items-center gap-1">
             띠 색
-            <input type="color" value={opt.band} onChange={(e) => setOpt({ ...opt, band: e.target.value })} className="w-8 h-7 border border-gray-300 rounded" aria-label="띠 색" />
+            <input type="color" value={band} onChange={(e) => setOpt({ ...opt, bands: { ...opt.bands, [seriesKey]: e.target.value } })} className="w-8 h-7 border border-gray-300 rounded" aria-label="띠 색" />
+            {opt.bands[seriesKey] && (
+              <button type="button" className="text-xs text-gray-500 underline" onClick={() => { const b = { ...opt.bands }; delete b[seriesKey]; setOpt({ ...opt, bands: b }); }}>기본색</button>
+            )}
           </label>
           <label className="flex items-center gap-1">
             필기 쪽

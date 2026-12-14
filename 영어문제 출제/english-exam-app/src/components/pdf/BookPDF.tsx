@@ -713,9 +713,9 @@ function WeeklyCover({ th, label, count, teacher }: { th: BandTheme; label: Unit
 
 export function buildWeekly(input: WeeklyInput): BookDoc {
   const brand = input.brand ?? "T&BEDU";
-  const band = input.band ?? "#8DD3EE";
-  const accent = accentOf(band);
   const series = input.series.trim() || brand;
+  const band = input.band ?? coverPreset(series).band;
+  const accent = accentOf(band);
   const label = unitLabel(input.unit.title);
   const th: BandTheme = { band, accent, series, brand, heading: label.heading, subject: input.subject ?? "E" };
   const teacher = input.mode === "teacher";
