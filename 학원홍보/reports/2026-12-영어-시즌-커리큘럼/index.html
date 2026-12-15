@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>고등부 영어 시즌 커리큘럼</title>
-<meta name="claude:search" content="고등부 영어 시즌별 교재와 수강 권장 점수대를 한 장에 정리한 보고서입니다. 학평 점수 막대 위에 교재별 권장 구간을 색으로 그려 두었고, 시즌 흐름과 교재 표지, 함께 쓰는 주간지·모의고사, 오답 리포트 제공 범위를 표로 보여 줍니다. 커리큘럼 안내, 반 배정 기준표 성격의 문서입니다.">
+<meta name="claude:search" content="고등부 영어 시즌별 교재와 수강 권장 점수대를 한 장에 정리한 커리큘럼 안내 페이지입니다. 학평 점수 막대 위에 교재별 권장 구간을 색으로 그려 두었고, 시즌 흐름과 교재 표지, 함께 쓰는 주간지·모의고사, 오답 리포트 제공 범위를 표로 보여 줍니다. 커리큘럼 안내, 반 배정 기준표 성격의 문서입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -92,9 +92,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10
 </head>
 <body>
 <header><div class="wrap">
-  <div class="meta"><span>T&amp;BEDU 고등부 영어</span><span>보고용 정리 · 2026년 12월 11일</span></div>
+  <div class="meta"><span>T&amp;BEDU 고등부 영어</span><span>커리큘럼 · 2026년 12월 11일</span></div>
   <h1>학평 점수로 시작 교재를 정하고,<br>Arcane부터는 모의고사와 오답 리포트가 함께 갑니다</h1>
-  <p class="lead">시즌0 <b>LOG IN 1·2</b> → 시즌1 <b>Arcane</b> → 시즌2 <b>Authentic</b> → 시즌3 <b>Destiny</b>. 모든 교재에 주간지가 있고, Arcane 과정부터 <b>Burning</b> 하프 모의고사와 <b>Beyond</b> 월례고사를 함께 운영합니다. 점수 기준은 <b>학년별 학평 점수</b>입니다.</p>
+  <p class="lead">시즌0 <b>LOG IN 1·2</b> → 시즌1 <b>Arcane</b> → 시즌2 <b>Authentic</b> → 시즌3 <b>Destiny</b>. 모든 교재에 주간지가 있고, Arcane 과정부터 <b>Burning</b> 하프 모의고사와 <b>Beyond</b> 모의고사를 함께 운영합니다. 점수 기준은 <b>학년별 학평 점수</b>입니다.</p>
 </div></header>
 
 <main class="wrap">
@@ -116,7 +116,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10
     <div class="lane">
       <div class="wk">주간지: 모든 교재에 함께 제공</div>
       <div class="bu">Burning 하프 모의고사: 시즌 중간중간</div>
-      <div class="be">Beyond 월례고사: Arcane부터 매달, 학원에서 시행</div>
+      <div class="be">Beyond: Arcane부터 매달, 학원에서 시행</div>
       <div class="rp">오답 데이터 기록 → 개인 리포트·오답 유형 제공 (시즌1·2·3, Beyond)</div>
     </div>
   </div>
@@ -138,7 +138,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10
   <div class="two">
     <div class="card"><h3>Burning 하프 모의고사</h3>
       <p>Arcane부터 시즌 중간중간 제공합니다. Arcane에서 배운 내용을 다시 떠올리고, Authentic 내용을 주간지와 함께 정립하며, 시간 운영까지 연습합니다.</p></div>
-    <div class="card"><h3>Beyond 월례고사</h3>
+    <div class="card"><h3>Beyond</h3>
       <p>Arcane 과정부터 매달 학원에서 보는 실전 모의고사입니다. 듣기를 포함한 45문항 풀세트이고, 시즌3 Destiny와 이어져 파이널까지 맡습니다.</p>
       <ul><li>A형(복습): 주요 Theme를 고르게, 시험장 변수는 조금</li><li>B형(변수): 시험장 변수 4가지 + A형 범위 전부</li></ul></div>
     <div class="card"><h3>오답 데이터와 리포트</h3>
@@ -178,7 +178,7 @@ const books=[
  {img:'s3-destiny',s:'시즌3',n:'Destiny',d:'실전 적용 · 시험장 변수 대비'}];
 document.getElementById('flowgrid').innerHTML=books.map(b=>`<div class="st"><img src="covers/${b.img}.jpg" alt="${b.n} 표지" loading="lazy"><div class="ss">${b.s}</div><div class="nm">${b.n}</div><div class="ds">${b.d}</div></div>`).join('');
 
-const W='<span class="tag">주간지</span>',B='<span class="tag b">Burning</span>',Y='<span class="tag y">Beyond 월례고사</span>';
+const W='<span class="tag">주간지</span>',B='<span class="tag b">Burning</span>',Y='<span class="tag y">Beyond</span>';
 const rows=[
  ['시즌0','l1','LOG IN 1','기초 독해 · 문장 구조(S V O C M), 고1 학평 적용','4등급 미만 (~59점)','',W],
  ['시즌0','l2','LOG IN 2','구문 심화 7레슨(Prologue), 고2 학평 적용','60점 ~ 70점 초반','',W],

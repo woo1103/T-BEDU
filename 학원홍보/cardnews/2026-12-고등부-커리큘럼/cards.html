@@ -206,7 +206,7 @@ const DATA = {
              ['SEASON','1','Arcane','유형별 기출 완성 · 최근 5개년 평가원 기출','학평 75점~','겨울방학','s1-arcane'],
              ['SEASON','2','Authentic','고난도 완성 · 함축·빈칸·순서·삽입','2등급 후반~1등급','시즌1 이후','s2-authentic'],
              ['SEASON','3','Destiny','실전 적용 · 시험장 변수 대비','시즌1·2 이수 고3','수능 직전','s3-destiny']],
-      strip:[['Burning','시즌 중간 하프 모의고사'],['Beyond','매달 보는 월례고사'],['Core','고3 평가원 6·9월 분석']]},
+      strip:[['Burning','T&B 자작 하프 모의고사'],['Beyond','T&B 자작 실전 모의고사'],['Core','고3 평가원 6·9월 분석']]},
     lineup:{k:'교재 라인업', h:'T&B가 직접 만든<br><em>시즌별 영어 교재</em>',
       books:[['s0-login','SEASON 0','LOG IN 1·2'],['s1-arcane','SEASON 1','Arcane'],['s2-authentic','SEASON 2','Authentic'],
              ['s3-destiny','SEASON 3','Destiny'],['core','평가원 분석','Core'],['mock','MOCK TEST','모의고사']]},
@@ -262,7 +262,7 @@ let html = '';
 if (key === 'lineup') {
   const c = D.lineup;
   html = topBar + head(c) + `<div class="lineup">` +
-    c.books.map(b => `<div class="bk">${b[0] === 'mock' ? `<div class="mock"><div><small>시즌 중간 하프 모의고사</small><b>Burning</b></div><div><small>매달 월례 모의고사</small><b>Beyond</b></div></div>` : `<img src="${COV(b[0])}" alt="">`}
+    c.books.map(b => `<div class="bk">${b[0] === 'mock' ? `<div class="mock"><div><small>자작 하프 모의고사</small><b>Burning</b></div><div><small>자작 실전 모의고사</small><b>Beyond</b></div></div>` : `<img src="${COV(b[0])}" alt="">`}
       <div class="lb"><small>${b[1]}</small><b>${b[2]}</b></div></div>`).join('') + `</div>`;
 } else if (key === 'cover') {
   B.classList.add('cover');
