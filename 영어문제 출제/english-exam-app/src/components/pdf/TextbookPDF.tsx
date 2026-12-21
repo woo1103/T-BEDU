@@ -135,6 +135,18 @@ export function itemNumber(it: MockExamItem): number | null {
   return isNaN(n) ? null : n;
 }
 
+// 어느 소단원에 들어갈지: 출처 번호로 먼저 찾고, 없으면 유형 번호("36_order" → 36)로 한 번 더.
+// 사관학교(순서 20·21·31·32번)·자작("순서 3번")처럼 출처 번호가 수능 번호와 다른 문항도 제자리를 찾는다. 못 찾으면 -1
+export function sectionIndex(it: MockExamItem, sections: { nums: number[] }[]): number {
+  const n = itemNumber(it);
+  let k = n == null ? -1 : sections.findIndex((s) => s.nums.includes(n));
+  if (k < 0) {
+    const t = parseInt(it.question.questionType, 10);
+    if (!isNaN(t)) k = sections.findIndex((s) => s.nums.includes(t));
+  }
+  return k;
+}
+
 // 소단원별로 문항을 나눈다(번호가 어느 소단원에도 없으면 마지막 소단원). 세트는 첫 문항을 따라간다.
 export function splitItems(items: MockExamItem[], sections: BookSection[]): MockExamItem[][] {
   if (!sections.length) return [items];
@@ -144,8 +156,7 @@ export function splitItems(items: MockExamItem[], sections: BookSection[]): Mock
     const setId = it.question.setId;
     let k = setId && setHome.has(setId) ? setHome.get(setId)! : -1;
     if (k < 0) {
-      const n = itemNumber(it);
-      k = n == null ? -1 : sections.findIndex((s) => s.nums.includes(n));
+      k = sectionIndex(it, sections);
       if (k < 0) k = sections.length - 1;
       if (setId) setHome.set(setId, k);
     }

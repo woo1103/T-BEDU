@@ -47,6 +47,24 @@ describe("구성 표시", () => {
     expect(assignItems(items, secs).map((g) => g.map((x) => x.orderNum))).toEqual([[3], [2], [1]]);
   });
 
+  it("출처 번호가 어느 소단원에도 없으면 유형 번호로 찾는다(사관학교·자작)", () => {
+    const base = makeItems(5, 3, 18);
+    const items = base.map((it, i) => ({
+      ...it,
+      orderNum: i + 1,
+      question: {
+        ...it.question,
+        setId: null,
+        source: ["2021학년도 사관학교 32번", "AI 생성 (Claude) Authentic 자작 순서 3번", "2022학년도 사관학교 22번"][i],
+        questionType: ["36_order", "37_order2", "38_insertion"][i],
+      },
+    }));
+    const secs = parseUnit("@소단원 4-1 순서 | 36,37\n@소단원 4-2 삽입 | 38,39").filter(
+      (x): x is Extract<typeof x, { kind: "divider" | "questions" }> => x.kind === "divider" || x.kind === "questions"
+    );
+    expect(assignItems(items, secs).map((g) => g.map((x) => x.orderNum))).toEqual([[1, 2], [3]]);
+  });
+
   it("글자 색은 띠 색과 같은 계열의 진한 색", () => {
     expect(accentOf("#8DD3EE")).toMatch(/^#[0-9a-f]{6}$/);
     expect(accentOf("이상한 값")).toBe("#1F6FA3");

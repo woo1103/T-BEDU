@@ -37,7 +37,7 @@ import {
   BOOK_PAD_X,
   type BandTheme,
 } from "./BookChrome";
-import { ConceptBlocks, itemNumber } from "./TextbookPDF";
+import { ConceptBlocks, sectionIndex } from "./TextbookPDF";
 import { CoverArt } from "./CoverArt";
 
 export const DEFAULT_COVER_COPY = "보이지 않던 글의 구조가\n보이기 시작한다";
@@ -156,8 +156,7 @@ export function assignItems(items: MockExamItem[], sections: Sectioned[]): MockE
     const setId = it.question.setId;
     let k = setId && setHome.has(setId) ? setHome.get(setId)! : -1;
     if (k < 0) {
-      const n = itemNumber(it);
-      k = n == null ? -1 : sections.findIndex((s) => s.nums.includes(n));
+      k = sectionIndex(it, sections);
       if (k < 0) k = rest;
       if (setId) setHome.set(setId, k);
     }
