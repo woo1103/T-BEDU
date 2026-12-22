@@ -10,6 +10,7 @@ import {
   buildBook,
   buildWeekly,
   filterByYear,
+  yearSpan,
   DEFAULT_COVER_COPY,
   coverPreset,
   sortUnits,
@@ -39,10 +40,17 @@ interface Prefs {
   band: string; // (예전 값, 안 씀) 시리즈마다 따로 → bands
   bands: Record<string, string>; // 시리즈별로 바꾼 띠 색. 없으면 시리즈 기본색
   notePages: number;
-  bookRange: YearRange;
+  bookRange: YearRange; // (예전 값) 모든 출처가 같이 쓰던 범위 → 이제 ranges["시즌1 교재"]로 옮겨 씀
   weeklyRange: YearRange;
+  ranges: Record<string, SourceRanges>; // 출처마다 따로 기억하는 수록 학년도
   coverCopy: string;
 }
+interface SourceRanges {
+  book?: YearRange;
+  weekly?: YearRange;
+}
+// 학년도로 책/주간지를 나누는 출처. 기본값이 BOOK_RANGE·WEEKLY_RANGE이고, 다른 출처는 처음에 문항 전부가 들어가는 범위로 시작한다
+const SPLIT_SOURCE = "시즌1 교재";
 function loadPrefs(): Partial<Prefs> {
   try {
     return JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<Prefs>;
@@ -68,8 +76,9 @@ export default function BookBuilder() {
     season: prefs.season ?? "SEASON 1",
     bands: prefs.bands ?? {},
     notePages: prefs.notePages ?? 2,
-    bookRange: prefs.bookRange ?? BOOK_RANGE,
-    weeklyRange: prefs.weeklyRange ?? WEEKLY_RANGE,
+    ranges:
+      prefs.ranges ??
+      (prefs.bookRange || prefs.weeklyRange ? { [SPLIT_SOURCE]: { book: prefs.bookRange, weekly: prefs.weeklyRange } } : {}),
     coverCopy: prefs.coverCopy ?? DEFAULT_COVER_COPY,
   });
   // 띠 색은 교재 이름을 따라간다(LOG IN 민트 · Arcane 하늘 · Authentic 보라 · Destiny 밤하늘 · Core 회청). 바꾼 색은 그 교재에만 남는다
@@ -102,7 +111,13 @@ export default function BookBuilder() {
 
   const sources = useMemo(() => [...new Set(exams.map((e) => e.source).filter((x): x is string => !!x))].sort(), [exams]);
   const units = useMemo(() => sortUnits(exams.filter((e) => e.source === source)), [exams, source]);
-  const range = kind === "book" ? opt.bookRange : opt.weeklyRange;
+  // 수록 학년도는 출처마다 따로(예: Arcane=시즌1 교재는 2025~2027, Authentic 교재는 사관학교·옛 평가원까지 전부)
+  const range: YearRange = useMemo(() => {
+    const saved = opt.ranges[source]?.[kind];
+    if (saved) return saved;
+    if (source === SPLIT_SOURCE) return kind === "book" ? BOOK_RANGE : WEEKLY_RANGE;
+    return yearSpan(units.flatMap((u) => u.items)) ?? BOOK_RANGE;
+  }, [opt.ranges, source, kind, units]);
   // 수록 학년도로 거른 문항(책은 학년도 없는 Prologue 연습문항도 남김, 주간지는 기출만)
   const shown = useMemo(
     () =>
@@ -177,11 +192,10 @@ export default function BookBuilder() {
   const input = "px-2 py-1 border border-gray-300 rounded text-sm";
   if (loading) return <p className="text-gray-500 text-sm">시험지를 불러오는 중…</p>;
 
-  const rangeKey = kind === "book" ? "bookRange" : "weeklyRange";
   const setRange = (part: "mock" | "march", i: 0 | 1, v: number) => {
     const next: YearRange = { mock: [...range.mock], march: [...range.march] };
     next[part][i] = v;
-    setOpt({ ...opt, [rangeKey]: next });
+    setOpt({ ...opt, ranges: { ...opt.ranges, [source]: { ...opt.ranges[source], [kind]: next } } });
   };
   const yearBox = (part: "mock" | "march", i: 0 | 1) => (
     <input

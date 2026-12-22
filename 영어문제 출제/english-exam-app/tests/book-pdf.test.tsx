@@ -1,7 +1,7 @@
 // 책(제본) 한 권 PDF: 단원 이름, 구성 표시, 문항 배정, 쪽 수(왼쪽·오른쪽 맞춤)
 import { describe, expect, it } from "vitest";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { accentOf, assignItems, buildBook, buildWeekly, filterByYear, rangeNote, sourceYear, parseUnit, sortUnits, unitLabel, BOOK_RANGE, WEEKLY_RANGE, type CountPages } from "@/components/pdf/BookPDF";
+import { accentOf, assignItems, buildBook, buildWeekly, filterByYear, yearSpan, rangeNote, sourceYear, parseUnit, sortUnits, unitLabel, BOOK_RANGE, WEEKLY_RANGE, type CountPages } from "@/components/pdf/BookPDF";
 import { planMockPages, type MockExamOptions } from "@/components/pdf/MockExamPDF";
 import { countPdfPages, makeItems } from "./fixtures";
 
@@ -135,6 +135,14 @@ describe("수록 학년도", () => {
       filterByYear([it_("2025년 3월 고1 전국연합학력평가 18번"), it_("AI 생성 (Claude) 문장 읽기 201번")], WEEKLY_RANGE, false).map((x) => x.question.source)
     ).toEqual(["2025년 3월 고1 전국연합학력평가 18번"]);
     expect(rangeNote(WEEKLY_RANGE)).toBe("평가원 2023~2024학년도 + 3월 고3 학평 2022~2023학년도");
+  });
+  it("출처에 적힌 학년도 처음~끝으로 거르면 아무것도 빠지지 않는다(Authentic처럼 학년도로 나누지 않는 교재)", () => {
+    const sg = ["2009학년도 수능 27번 변형", "2021학년도 사관학교 32번", "2027학년도 사관학교 11번", "AI 생성 (Claude) Authentic 자작 순서 3번"].map(it_);
+    const r = yearSpan(sg)!;
+    expect(r).toEqual({ mock: [2009, 2027], march: [2009, 2027] });
+    expect(filterByYear(sg, r, true)).toHaveLength(4);
+    expect(yearSpan(all)).toEqual({ mock: [2023, 2027], march: [2022, 2026] });
+    expect(yearSpan([it_("AI 생성 (Claude)")])).toBeNull();
   });
 });
 

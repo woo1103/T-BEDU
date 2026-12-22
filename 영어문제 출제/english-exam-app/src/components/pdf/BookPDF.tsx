@@ -214,6 +214,22 @@ export function filterByYear<T extends { question: { source?: string | null } }>
   });
 }
 
+// 문항 출처에 적힌 학년도의 처음~끝(평가원 쪽·3월 쪽 따로). 이 범위로 거르면 아무것도 빠지지 않는다.
+// 학년도가 하나도 없으면 null, 한쪽만 있으면 다른 쪽은 그 범위를 따라간다
+export function yearSpan(items: { question: { source?: string | null } }[]): YearRange | null {
+  const mock: number[] = [];
+  const march: number[] = [];
+  for (const it of items) {
+    const y = sourceYear(it.question.source);
+    if (y) (y.march ? march : mock).push(y.year);
+  }
+  const span = (a: number[]): [number, number] | null => (a.length ? [Math.min(...a), Math.max(...a)] : null);
+  const m = span(mock);
+  const r = span(march);
+  if (!m && !r) return null;
+  return { mock: m ?? r!, march: r ?? m! };
+}
+
 export function rangeNote(r: YearRange): string {
   const span = ([a, b]: [number, number]) => (a === b ? `${a}` : `${a}~${b}`);
   return `평가원 ${span(r.mock)}학년도 + 3월 고3 학평 ${span(r.march)}학년도`;
