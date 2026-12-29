@@ -1,7 +1,7 @@
 // 책(제본) 한 권 PDF: 단원 이름, 구성 표시, 문항 배정, 쪽 수(왼쪽·오른쪽 맞춤)
 import { describe, expect, it } from "vitest";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { accentOf, assignItems, buildBook, buildWeekly, filterByYear, yearSpan, rangeNote, sourceYear, parseUnit, sortUnits, unitLabel, BOOK_RANGE, WEEKLY_RANGE, type CountPages } from "@/components/pdf/BookPDF";
+import { accentOf, assignItems, buildBook, buildWeekly, filterByYear, yearSpan, rangeNote, sourceYear, parseUnit, sortUnits, unitLabel, weeklyFileName, BOOK_RANGE, WEEKLY_RANGE, type CountPages } from "@/components/pdf/BookPDF";
 import { planMockPages, type MockExamOptions } from "@/components/pdf/MockExamPDF";
 import { countPdfPages, makeItems } from "./fixtures";
 
@@ -13,6 +13,18 @@ describe("단원 이름", () => {
     expect(unitLabel("시즌1 3단원 대의파악·함축 (20·22·23·24·21번)")).toMatchObject({ kind: "theme", no: 3, heading: "Theme 3. 대의파악·함축" });
     expect(unitLabel("시즌1 Epilogue 적용")).toMatchObject({ kind: "epilogue", heading: "Epilogue. 적용" });
     expect(unitLabel("시즌1 2단원 장문(2) (43~45번)")).toMatchObject({ no: 2, name: "장문(2)", heading: "Theme 2. 장문(2)" });
+  });
+
+  it("단원 번호가 없으면 Theme을 붙이지 않는다(실전 혼합)", () => {
+    expect(unitLabel("시즌2 실전 혼합 1")).toMatchObject({ kind: "theme", no: null, name: "실전 혼합 1", tag: "", heading: "실전 혼합 1" });
+  });
+
+  it("주간지 파일 이름은 회차까지 달라야 한다", () => {
+    const f = (t: string) => weeklyFileName("Authentic", t, "student");
+    expect(f("시즌2 1단원 대의파악 1 (22·23·24번)")).toBe("Authentic_주간지_Theme 1. 대의파악 1_학생용.pdf");
+    expect(f("시즌2 1단원 대의파악 2 (22·23·24번)")).toBe("Authentic_주간지_Theme 1. 대의파악 2_학생용.pdf");
+    expect(f("시즌2 실전 혼합 3")).toBe("Authentic_주간지_실전 혼합 3_학생용.pdf");
+    expect(weeklyFileName("", "시즌2 1단원 순서/삽입 1", "teacher")).toBe("교재_주간지_Theme 1. 순서 삽입 1_선생님용.pdf");
   });
 
   it("Prologue → Theme 번호순 → Epilogue", () => {

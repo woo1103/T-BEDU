@@ -15,6 +15,7 @@ import {
   coverPreset,
   sortUnits,
   unitLabel,
+  weeklyFileName,
   BOOK_RANGE,
   WEEKLY_RANGE,
   type CountPages,
@@ -144,7 +145,7 @@ export default function BookBuilder() {
         grade: u.grade ?? "",
       });
       const blob = await pdf(doc).toBlob();
-      show(blob, `${opt.series || "교재"}_주간지_${unitLabel(u.title).tag}${mode === "teacher" ? "_선생님용" : "_학생용"}.pdf`);
+      show(blob, weeklyFileName(opt.series, u.title, mode));
     } catch (err) {
       console.error("주간지 PDF 오류:", err);
       alert("주간지 PDF를 만드는 중 오류가 났습니다.");

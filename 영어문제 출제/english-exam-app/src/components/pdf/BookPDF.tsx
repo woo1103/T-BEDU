@@ -53,7 +53,7 @@ export interface UnitLabel {
   kind: UnitKind;
   no: number | null; // Theme 번호
   name: string; // 예: 대의파악·함축
-  tag: string; // 예: Theme 3 / Prologue
+  tag: string; // 예: Theme 3 / Prologue, 단원 번호가 없으면 빈 글자(실전 혼합)
   heading: string; // 예: Theme 3. 대의파악·함축
 }
 
@@ -70,8 +70,14 @@ export function unitLabel(title: string): UnitLabel {
       // 문항 번호 괄호 "(43~45번)"만 지운다 — "장문(2)" 같은 이름 속 괄호는 남김
       .replace(/\s*\([^)]*번[^)]*\)/g, "")
       .trim() || title;
-  const tag = kind === "prologue" ? "Prologue" : kind === "epilogue" ? "Epilogue" : `Theme ${no ?? ""}`.trim();
-  return { kind, no, name, tag, heading: `${tag}. ${name}` };
+  const tag = kind === "prologue" ? "Prologue" : kind === "epilogue" ? "Epilogue" : no !== null ? `Theme ${no}` : "";
+  return { kind, no, name, tag, heading: tag ? `${tag}. ${name}` : name };
+}
+
+// 주간지 파일 이름 — 같은 단원의 1·2·3회가 겹치지 않게 회차가 든 제목 전체를 쓴다
+export function weeklyFileName(series: string, title: string, mode: "student" | "teacher"): string {
+  const name = unitLabel(title).heading.replace(/[\\/:*?"<>|]+/g, " ");
+  return `${series || "교재"}_주간지_${name}_${mode === "teacher" ? "선생님용" : "학생용"}.pdf`;
 }
 
 // Prologue → Theme(번호순) → Epilogue
@@ -715,7 +721,7 @@ function WeeklyCover({ th, label, count, teacher }: { th: BandTheme; label: Unit
       <View style={{ paddingHorizontal: 54, paddingTop: 40 }}>
         <View style={{ flexDirection: "row" }}>{["이름", "날짜", "점수"].map(field)}</View>
         <T style={{ marginTop: 30, fontSize: 10.5, color: "#444444", lineHeight: 1.7 }}>
-          {`· 이번 주 수업에서 배운 ${label.name} 풀이법을 그대로 적용해 보세요.\n· 근거가 된 문장에 밑줄을 긋고, 틀린 문항은 왜 틀렸는지 한 줄로 적어 오세요.\n· 문항 수: ${count}문항`}
+          {`· ${!label.tag ? "여러 유형이 섞여 있어요. 시간을 정해 두고 실전처럼 풀어 보세요." : `이번 주 수업에서 배운 ${label.name} 풀이법을 그대로 적용해 보세요.`}\n· 근거가 된 문장에 밑줄을 긋고, 틀린 문항은 왜 틀렸는지 한 줄로 적어 오세요.\n· 문항 수: ${count}문항`}
         </T>
         <View style={{ marginTop: 34, borderWidth: 0.8, borderColor: "#D0D0D0", borderRadius: 8, height: 150, padding: 12 }}>
           <T style={{ fontSize: 9, letterSpacing: 3, color: "#9A9A9A" }}>{teacher ? "확인 · 코멘트 (선생님용)" : "확인 · 코멘트"}</T>
@@ -785,7 +791,7 @@ export function buildWeekly(input: WeeklyInput): BookDoc {
   }
 
   return (
-    <Document title={`${series} 주간지 ${label.tag}`}>
+    <Document title={`${series} 주간지 ${label.heading}`}>
       <WeeklyCover th={th} label={label} count={allItems.length} teacher={teacher} />
       {body}
       {answer}
