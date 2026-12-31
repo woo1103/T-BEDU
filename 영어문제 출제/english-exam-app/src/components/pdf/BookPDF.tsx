@@ -275,72 +275,104 @@ function BlankPage() {
 
 // 시리즈별 표지 설정 — 아래 흰 면의 소개 두 줄, 기본 띠 색, 표지 그러데이션 끝 색
 // 색 흐름: LOG IN 민트 → Arcane 하늘 → Authentic 보라(몽환) → Destiny 밤하늘
-export interface CoverPreset { title: string; desc: string; band: string; to?: string }
+// ink = 흰 종이 위 문양 선 색, deep = 표지 글자 색(없으면 accentOf(band))
+export interface CoverPreset { title: string; desc: string; band: string; to?: string; ink: string; deep?: string }
 export function coverPreset(series: string): CoverPreset {
   const key = series.trim().toLowerCase().replace(/[\s-]/g, "");
   if (key.startsWith("core"))
-    return { title: "평가원 6·9월 모의평가 분석", desc: "출제 경향부터 문항별 핵심 근거, 수능 대비 포인트까지", band: "#7D8CA3", to: "#46536A" };
+    return { title: "평가원 6·9월 모의평가 분석", desc: "출제 경향부터 문항별 핵심 근거, 수능 대비 포인트까지", band: "#7D8CA3", to: "#46536A", ink: "#5B6B85", deep: "#46536A" };
   if (key.startsWith("login"))
-    return { title: "기초 영어 독해 · 문장 구조부터", desc: "문장의 뼈대를 읽는 법부터 고1·고2 기출 적용까지 한 권으로", band: "#6FCFB4", to: "#86CFE6" };
+    return { title: "기초 영어 독해 · 문장 구조부터", desc: "문장의 뼈대를 읽는 법부터 고1·고2 기출 적용까지 한 권으로", band: "#6FCFB4", to: "#86CFE6", ink: "#35AE93" };
   if (key.startsWith("auth"))
-    return { title: "수능 영어 독해 · 고난도 유형 완성", desc: "함축·빈칸·순서·삽입, 고난도 기출을 근거로 끝까지 푸는 법", band: "#A898E8", to: "#6B58C4" };
+    return { title: "수능 영어 독해 · 고난도 유형 완성", desc: "함축·빈칸·순서·삽입, 고난도 기출을 근거로 끝까지 푸는 법", band: "#A898E8", to: "#6B58C4", ink: "#7F6CD6", deep: "#5B47B8" };
   if (key.startsWith("dest"))
-    return { title: "수능 영어 독해 · 실전 완성", desc: "모든 유형을 하나로 잇는 실전 모의고사로 마무리하는 한 권", band: "#4B3F98", to: "#1A2150" };
-  return { title: "수능 영어 독해 · 유형별 기출 완성", desc: "글 읽기의 틀부터 유형별 풀이, 실전 적용까지 한 권으로", band: "#8DD3EE" };
+    return { title: "수능 영어 독해 · 실전 완성", desc: "모든 유형을 하나로 잇는 실전 모의고사로 마무리하는 한 권", band: "#4B3F98", to: "#1A2150", ink: "#3A3288", deep: "#2E2878" };
+  return { title: "수능 영어 독해 · 유형별 기출 완성", desc: "글 읽기의 틀부터 유형별 풀이, 실전 적용까지 한 권으로", band: "#8DD3EE", ink: "#3BA7D3" };
 }
 
-// 표지(단면 인쇄, 표지만): 띠 색 큰 면 + 장식 원 + 교재 이름·기출 범위 / 아래 흰 띠에 학생용·선생님용. 목차는 다음 쪽(왼쪽)
-function Cover({ th, season, teacher, copy }: { th: BandTheme; season: string; teacher: boolean; copy: string }) {
-  const circle = (size: number, top: number, left: number, opacity: number) => (
-    <View style={{ position: "absolute", top, left, width: size, height: size, borderRadius: size / 2, backgroundColor: "#FFFFFF", opacity }} />
+// ── 표지 테두리 ──
+// 넓은 색면은 컬러 인쇄에서 번져서, 색면 자리를 그러데이션 테두리로만 두른다(사용자 확정 2026-12-30). 문양은 테두리에 닿지 않게 안쪽에 넣는다.
+// 스프링 제본: 구멍이 뚫리는 안쪽은 20mm, 바깥쪽은 10mm 띄운다.
+const PAGE_W = 595.28;
+const FRAME_TOP = 28;
+const FRAME_LINE = 4;
+const FRAME_BIND = 57;
+const FRAME_OUT = 28;
+const FRAME_PAD = 28; // 테두리 바깥선 → 글자
+const FRAME_W = PAGE_W - FRAME_BIND - FRAME_OUT;
+const COVER_FRAME_H = 632;
+const COVER_ART = 322;
+
+// 표지에 쓰는 색. 띠 색을 직접 고른 교재는 그 색에서 뽑는다
+function coverColors(th: BandTheme): { from: string; to: string; ink: string; deep: string } {
+  const p = coverPreset(th.series);
+  if (p.band.toLowerCase() !== th.band.trim().toLowerCase()) return { from: th.band, to: th.accent, ink: th.accent, deep: th.accent };
+  return { from: p.band, to: p.to ?? p.ink, ink: p.ink, deep: p.deep ?? th.accent };
+}
+
+// 구멍이 왼쪽(오른쪽 쪽)인지 오른쪽(왼쪽 쪽)인지에 따라 테두리와 글자의 좌우 자리
+const frameSides = (bindLeft: boolean) => {
+  const [l, r] = bindLeft ? [FRAME_BIND, FRAME_OUT] : [FRAME_OUT, FRAME_BIND];
+  return { frameLeft: l, frameRight: r, left: l + FRAME_PAD, right: r + FRAME_PAD };
+};
+
+// react-pdf는 선(stroke)에 그러데이션을 못 쓴다 → 색 사각형 위에 흰 사각형을 얹어 테두리를 만든다
+function CoverFrame({ th, height, bindLeft }: { th: BandTheme; height: number; bindLeft: boolean }) {
+  const { from, to } = coverColors(th);
+  const w = FRAME_W;
+  return (
+    <Svg style={{ position: "absolute", top: FRAME_TOP, left: frameSides(bindLeft).frameLeft }} width={w} height={height}>
+      <Defs>
+        <LinearGradient id="coverFrame" x1="0" y1="0" x2="0.35" y2="1">
+          <Stop offset="0" stopColor={from} />
+          <Stop offset="1" stopColor={to} />
+        </LinearGradient>
+      </Defs>
+      <Rect x={0} y={0} width={w} height={height} rx={14} ry={14} fill="url(#coverFrame)" />
+      <Rect x={FRAME_LINE} y={FRAME_LINE} width={w - FRAME_LINE * 2} height={height - FRAME_LINE * 2} rx={10} ry={10} fill="#FFFFFF" />
+    </Svg>
   );
+}
+
+// 표지(단면 인쇄, 표지만): 테두리 안에 문양 + 교재 이름 / 아래에 소개 두 줄과 학생용·선생님용. 목차는 다음 쪽(왼쪽)
+function Cover({ th, season, teacher, copy }: { th: BandTheme; season: string; teacher: boolean; copy: string }) {
+  const { ink, deep } = coverColors(th);
+  const cth = { ...th, accent: deep };
+  const { left, right } = frameSides(true);
   return (
     <Page size="A4" style={s.bare}>
-      <View style={{ height: 660, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 50, overflow: "hidden" }}>
-        {coverPreset(th.series).to ? (
-          <Svg style={{ position: "absolute", top: 0, left: 0 }} width={596} height={660}>
-            <Defs>
-              <LinearGradient id="coverGrad" x1="0" y1="0" x2="0.35" y2="1">
-                <Stop offset="0" stopColor={th.band} />
-                <Stop offset="1" stopColor={coverPreset(th.series).to!} />
-              </LinearGradient>
-            </Defs>
-            <Rect x={0} y={0} width={596} height={660} fill="url(#coverGrad)" />
-          </Svg>
-        ) : null}
-        {circle(300, 520, -120, 0.1)}
-        {circle(60, 600, 250, 0.16)}
-        <View style={{ position: "absolute", top: 70, left: 236 }}>
-          <CoverArt series={th.series} size={420} />
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <LogoBadge th={th} size={46} />
-          <T style={{ marginLeft: 12, fontSize: 13, fontWeight: 700, letterSpacing: 2, color: "#FFFFFF" }}>{th.brand}</T>
-          <View style={{ marginLeft: "auto", borderWidth: 1.2, borderColor: "#FFFFFF", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 }}>
-            <T style={{ fontSize: 9.5, letterSpacing: 3, color: "#FFFFFF", fontWeight: 700 }}>{season}</T>
-          </View>
-        </View>
-        <View style={{ position: "absolute", left: 54, right: 54, bottom: 56 }}>
-          {copy.split("\n").map((line, i) => (
-            <T key={i} style={{ fontSize: 21, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.45 }}>{line}</T>
-          ))}
-          <T style={{ marginTop: 18, fontSize: 10, letterSpacing: 6, color: "#FFFFFF" }}>ENGLISH READING</T>
-          <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-            <T style={{ fontSize: 76, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.1 }}>{th.series}</T>
-            <View style={{ marginTop: 14, marginLeft: 8 }}>
-              <SubjectBadge letter={th.subject ?? "E"} size={34} bg="#FFFFFF" fg={th.band} />
-            </View>
-          </View>
-          <View style={{ width: 80, height: 5, backgroundColor: "#FFFFFF", marginTop: 12 }} />
+      <CoverFrame th={th} height={COVER_FRAME_H} bindLeft />
+      <View style={{ position: "absolute", top: 108, right: FRAME_OUT + 20 }}>
+        <CoverArt series={th.series} size={COVER_ART} ink={ink} />
+      </View>
+      <View style={{ position: "absolute", top: 54, left, right, flexDirection: "row", alignItems: "center" }}>
+        <LogoBadge th={cth} size={46} />
+        <T style={{ marginLeft: 12, fontSize: 13, fontWeight: 700, letterSpacing: 2, color: deep }}>{th.brand}</T>
+        <View style={{ marginLeft: "auto", borderWidth: 1.2, borderColor: deep, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 }}>
+          <T style={{ fontSize: 9.5, letterSpacing: 3, color: deep, fontWeight: 700 }}>{season}</T>
         </View>
       </View>
-      <View style={{ paddingHorizontal: 54, paddingTop: 26 }}>
+      <View style={{ position: "absolute", left, right, bottom: 214 }}>
+        {copy.split("\n").map((line, i) => (
+          <T key={i} style={{ fontSize: 21, fontWeight: 700, color: "#2A2A2A", lineHeight: 1.45 }}>{line}</T>
+        ))}
+        <T style={{ marginTop: 16, fontSize: 10, letterSpacing: 6, color: deep }}>ENGLISH READING</T>
+        <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+          <T style={{ fontSize: 76, fontWeight: 700, color: deep, lineHeight: 1.1 }}>{th.series}</T>
+          <View style={{ marginTop: 14, marginLeft: 8 }}>
+            <SubjectBadge letter={th.subject ?? "E"} size={34} bg={deep} fg="#FFFFFF" />
+          </View>
+        </View>
+        <View style={{ width: 80, height: 5, backgroundColor: ink, marginTop: 18 }} />
+      </View>
+      <View style={{ position: "absolute", left, right, top: 686 }}>
         <T style={{ fontSize: 14, fontWeight: 700, color: "#1A1A1A" }}>{coverPreset(th.series).title}</T>
         <T style={{ marginTop: 6, fontSize: 10, color: "#6A6A6A", lineHeight: 1.6 }}>{coverPreset(th.series).desc}</T>
       </View>
-      <View style={{ position: "absolute", bottom: 40, left: 54, right: 54, flexDirection: "row", alignItems: "center" }}>
-        <View style={{ backgroundColor: teacher ? th.accent : th.band, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4 }}>
-          <T style={{ fontSize: 9.5, color: "#FFFFFF", fontWeight: 700 }}>{teacher ? "선생님용 · 정답과 해설" : "학생용"}</T>
+      <View style={{ position: "absolute", bottom: 40, left, right, flexDirection: "row", alignItems: "center" }}>
+        {/* 선생님용은 한눈에 구분되게 채운 알약, 학생용은 선만 */}
+        <View style={{ borderWidth: 1.2, borderColor: deep, backgroundColor: teacher ? deep : "#FFFFFF", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 3 }}>
+          <T style={{ fontSize: 9.5, color: teacher ? "#FFFFFF" : deep, fontWeight: 700 }}>{teacher ? "선생님용 · 정답과 해설" : "학생용"}</T>
         </View>
         <T style={{ marginLeft: "auto", fontSize: 9, color: "#8A8A8A", letterSpacing: 2 }}>{th.brand}</T>
       </View>
@@ -348,31 +380,14 @@ function Cover({ th, season, teacher, copy }: { th: BandTheme; season: string; t
   );
 }
 
-// 뒷표지: 앞표지와 같은 띠·그러데이션·선화에서 글자만 뺀 쪽
+// 뒷표지: 앞표지와 같은 테두리·문양에서 글자만 뺀 쪽. 책 뒷면이라 구멍은 오른쪽, 문양은 가운데
 function BackCover({ th }: { th: BandTheme }) {
-  const to = coverPreset(th.series).to;
-  const circle = (size: number, top: number, left: number, opacity: number) => (
-    <View style={{ position: "absolute", top, left, width: size, height: size, borderRadius: size / 2, backgroundColor: "#FFFFFF", opacity }} />
-  );
+  const size = 400;
   return (
     <Page size="A4" style={s.bare}>
-      <View style={{ height: 660, backgroundColor: th.band, overflow: "hidden" }}>
-        {to ? (
-          <Svg style={{ position: "absolute", top: 0, left: 0 }} width={596} height={660}>
-            <Defs>
-              <LinearGradient id="backGrad" x1="0" y1="0" x2="0.35" y2="1">
-                <Stop offset="0" stopColor={th.band} />
-                <Stop offset="1" stopColor={to} />
-              </LinearGradient>
-            </Defs>
-            <Rect x={0} y={0} width={596} height={660} fill="url(#backGrad)" />
-          </Svg>
-        ) : null}
-        {circle(300, 520, -120, 0.1)}
-        {circle(60, 600, 250, 0.16)}
-        <View style={{ position: "absolute", top: 70, left: 236 }}>
-          <CoverArt series={th.series} size={420} />
-        </View>
+      <CoverFrame th={th} height={COVER_FRAME_H} bindLeft={false} />
+      <View style={{ position: "absolute", top: FRAME_TOP + (COVER_FRAME_H - size) / 2, left: FRAME_OUT + (FRAME_W - size) / 2 }}>
+        <CoverArt series={th.series} size={size} ink={coverColors(th).ink} />
       </View>
     </Page>
   );
@@ -418,23 +433,26 @@ function Toc({ th, rows, pageNo }: { th: BandTheme; rows: TocRow[]; pageNo: numb
   );
 }
 
-// 단원 간지: 띠 색 큰 블록 + 단원 이름 + 소단원 목록
+// 단원 간지: 테두리 칸 + 단원 이름 + 소단원 목록
 function UnitDivider({ th, label, sections, pageNo }: { th: BandTheme; label: UnitLabel; sections: string[]; pageNo: number }) {
   const big = label.kind === "theme" ? String(label.no ?? "").padStart(2, "0") : label.tag;
   const left = isLeftPage(pageNo);
   const dense = sections.length > 8;
+  const { deep } = coverColors(th);
+  const side = frameSides(!left);
   return (
     <Page size="A4" style={s.bare}>
-      <View style={{ height: 420, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 60, alignItems: left ? "flex-start" : "flex-end" }}>
-        <LogoBadge th={th} size={46} />
-        <T style={{ marginTop: 90, fontSize: 11, letterSpacing: 6, color: "#FFFFFF" }}>
+      <CoverFrame th={th} height={392} bindLeft={!left} />
+      <View style={{ position: "absolute", top: 60, left: side.left, right: side.right, alignItems: left ? "flex-start" : "flex-end" }}>
+        <LogoBadge th={{ ...th, accent: deep }} size={46} />
+        <T style={{ marginTop: 84, fontSize: 11, letterSpacing: 6, color: deep }}>
           {label.kind === "theme" ? "THEME" : label.kind === "prologue" ? "BEFORE YOU READ" : "PUT IT TOGETHER"}
         </T>
-        <T style={{ fontSize: label.kind === "theme" ? 96 : 54, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.25 }}>{big}</T>
-        <T style={{ marginTop: 4, fontSize: 26, fontWeight: 700, color: "#FFFFFF" }}>{label.name}</T>
+        <T style={{ fontSize: label.kind === "theme" ? 96 : 54, fontWeight: 700, color: deep, lineHeight: 1.25 }}>{big}</T>
+        <T style={{ marginTop: 4, fontSize: 26, fontWeight: 700, color: "#2A2A2A", textAlign: left ? "left" : "right" }}>{label.name}</T>
       </View>
       {sections.length ? (
-        <View style={{ paddingHorizontal: 54, paddingTop: 34 }}>
+        <View style={{ position: "absolute", top: 454, left: side.left, right: side.right }}>
           {sections.map((t, i) => (
             // 목록이 길면(예: Prologue 12줄) 글자·줄 간격을 줄여 쪽 번호와 겹치지 않게
             <View key={i} style={{ flexDirection: "row", paddingVertical: dense ? 3.5 : 7, borderBottomWidth: 0.6, borderBottomColor: "#D5D5D5" }}>
@@ -698,6 +716,8 @@ export interface WeeklyInput {
 }
 
 function WeeklyCover({ th, label, count, teacher }: { th: BandTheme; label: UnitLabel; count: number; teacher: boolean }) {
+  const { deep } = coverColors(th);
+  const { left, right } = frameSides(true);
   const field = (name: string) => (
     <View key={name} style={{ flex: 1, flexDirection: "row", alignItems: "flex-end", marginRight: 14 }}>
       <T style={{ fontSize: 10, color: "#555555", marginRight: 6 }}>{name}</T>
@@ -706,19 +726,20 @@ function WeeklyCover({ th, label, count, teacher }: { th: BandTheme; label: Unit
   );
   return (
     <Page size="A4" style={s.bare}>
-      <View style={{ height: 330, backgroundColor: th.band, paddingHorizontal: 54, paddingTop: 50, overflow: "hidden" }}>
-        <View style={{ position: "absolute", top: -120, left: 330, width: 340, height: 340, borderRadius: 170, backgroundColor: "#FFFFFF", opacity: 0.15 }} />
+      <CoverFrame th={th} height={302} bindLeft />
+      <View style={{ position: "absolute", top: 54, left, right }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <LogoBadge th={th} size={42} />
-          <T style={{ marginLeft: 12, fontSize: 12, fontWeight: 700, letterSpacing: 2, color: "#FFFFFF" }}>{`${th.brand}  ·  ${th.series}`}</T>
+          <LogoBadge th={{ ...th, accent: deep }} size={42} />
+          <T style={{ marginLeft: 12, fontSize: 12, fontWeight: 700, letterSpacing: 2, color: deep }}>{`${th.brand}  ·  ${th.series}`}</T>
           <View style={{ marginLeft: 4, marginTop: -9 }}>
-            <SubjectBadge letter={th.subject ?? "E"} size={15} bg="#FFFFFF" fg={th.accent} />
+            <SubjectBadge letter={th.subject ?? "E"} size={15} bg={deep} fg="#FFFFFF" />
           </View>
         </View>
-        <T style={{ marginTop: 70, fontSize: 10, letterSpacing: 6, color: "#FFFFFF" }}>WEEKLY HOMEWORK</T>
-        <T style={{ fontSize: 34, fontWeight: 700, color: "#FFFFFF", marginTop: 6 }}>{label.heading}</T>
+        <T style={{ marginTop: 74, fontSize: 10, letterSpacing: 6, color: deep }}>WEEKLY HOMEWORK</T>
+        {/* 긴 제목은 끝 숫자만 다음 줄로 떨어지지 않게 줄인다 */}
+        <T style={{ fontSize: label.heading.length > 17 ? 28 : 34, fontWeight: 700, color: deep, marginTop: 6 }}>{label.heading}</T>
       </View>
-      <View style={{ paddingHorizontal: 54, paddingTop: 40 }}>
+      <View style={{ position: "absolute", top: 370, left, right }}>
         <View style={{ flexDirection: "row" }}>{["이름", "날짜", "점수"].map(field)}</View>
         <T style={{ marginTop: 30, fontSize: 10.5, color: "#444444", lineHeight: 1.7 }}>
           {`· ${!label.tag ? "여러 유형이 섞여 있어요. 시간을 정해 두고 실전처럼 풀어 보세요." : `이번 주 수업에서 배운 ${label.name} 풀이법을 그대로 적용해 보세요.`}\n· 근거가 된 문장에 밑줄을 긋고, 틀린 문항은 왜 틀렸는지 한 줄로 적어 오세요.\n· 문항 수: ${count}문항`}
